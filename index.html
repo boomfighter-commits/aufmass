@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aufmaß Wurzbach</title>
 <style>
-/* Messseite GLM 50 C – Aufmaß – v7 „Rundgang“ + Bestätigung + Heizkörper, ohne Passwort
+/* Messseite GLM 50 C – Aufmaß – v8 „Rundgang“ + Bestätigung + Heizkörper 3D, ohne Passwort
    Ablauf je Raum: Ecke 1 Höhe → Wand 1 → (Öffnungen) → Ecke 2 Höhe → Wand 2 … → Diagonalen.
    Ecke 1 = Ecke neben der Tür, dann im Uhrzeigersinn. Wand i läuft von Ecke i zu Ecke i+1.
    Diagonalen: Gerät mit der Hinterkante in die Ecke gesetzt → +22,5 mm automatisch
@@ -40,7 +40,7 @@ pre{font-size:12px;max-height:160px;overflow:auto;background:var(--bg);padding:8
 </style>
 </head>
 <body>
-<h1>Aufmaß Wurzbach · GLM 50 C <span class="mute">v7</span></h1>
+<h1>Aufmaß Wurzbach · GLM 50 C <span class="mute">v8</span></h1>
 
 <div id="ok" role="status" aria-live="polite"></div>
 <div class="card" id="hinweis"><b class="bad">Dieser Browser kann kein Bluetooth.</b> Bitte die Seite in der App <b>Bluefy</b> öffnen. Werte lassen sich unten trotzdem von Hand eintragen.</div>
@@ -132,14 +132,16 @@ function schritte(){
         out.push({art:'Heizkörper Abstand',bez:n+' ab Ecke '+i,tipp:'Von Ecke '+i+' bis zur nächsten Seitenkante des Heizkörpers messen.',wand:i});
         out.push({art:'Heizkörper Breite',bez:n,tipp:'Breite von Seitenkante zu Seitenkante.',wand:i});
         out.push({art:'Heizkörper Höhe',bez:n,tipp:'Höhe von Unterkante bis Oberkante Heizkörper.',wand:i});
-        out.push({art:'Heizkörper Bodenabstand',bez:n,tipp:'Laser flach auf den Boden unter den Heizkörper, bis Unterkante messen.',wand:i});
+        out.push({art:'Heizkörper Bodenabstand',bez:n,tipp:'Einbauhöhe: Laser flach auf den Boden unter den Heizkörper, bis Unterkante messen.',wand:i});
+        out.push({art:'Heizkörper Bautiefe',bez:n,tipp:'Tiefe von Vorderseite bis Rückseite (Zollstock, von Hand eintragen). Typ-Schild/Foto: z. B. „Typ 22“.',wand:i});
+        out.push({art:'Heizkörper Wandabstand',bez:n,tipp:'Abstand Wand bis Rückseite Heizkörper (Zollstock, von Hand eintragen).',wand:i});
         return;
       }
       out.push({art:o.typ+' Abstand',bez:n+' ab Ecke '+i,tipp:'Von Ecke '+i+' bis zur Kante der Öffnung (Laibung) messen.',wand:i});
       out.push({art:o.typ+' Breite',bez:n,tipp:'Lichte Breite, Laibung zu Laibung.',wand:i});
       out.push({art:o.typ+' Höhe',bez:n,tipp:o.typ==='Tür'?'Lichte Höhe, Boden bis Sturz.':'Lichte Höhe, Fensterbank bis Sturz.',wand:i});
-      if(o.typ==='Fenster')out.push({art:'Brüstung',bez:n,tipp:'Boden bis Oberkante Fensterbank.',wand:i});
-      out.push({art:o.typ+' Laibung',bez:n,tipp:'Tiefe der Laibung (Wandstärke an der Öffnung).',wand:i});
+      if(o.typ==='Fenster')out.push({art:'Brüstung',bez:n,tipp:'Brüstungshöhe = fertiger Fußboden bis Oberkante der INNEREN Fensterbank (nur diese eine).',wand:i});
+      out.push({art:o.typ+' Laibung',bez:n,tipp:'Wandstärke an dieser Öffnung: quer durch die Laibung, innen bis außen. Fensterwand = meist Außenwand, Türwand = meist Innenwand.',wand:i});
     });
   }
   if(g.waende===4){
