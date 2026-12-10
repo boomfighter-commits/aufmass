@@ -1,0 +1,1404 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light">
+<title>Messseite v10.1 · Haus Wurzbach</title>
+<style>
+:root{color:#202428;background:#fff;font:112.5%/1.45 system-ui,sans-serif;--blue:#164d85;--green:#205a39;--red:#9c2d29;--line:#cbd2d8}
+*{box-sizing:border-box}
+body{margin:0;padding:0 max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left))}
+header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:970px;margin:auto;padding:calc(6px + env(safe-area-inset-top)) 0 6px}
+header strong{font-size:.92rem} header small{display:block;color:#4b5460}
+main{width:min(100%,970px);margin:0 auto;padding:10px 0 36px}
+#body{min-width:0;width:100%;max-width:640px;margin:auto}
+#side{display:none}
+@media(min-width:950px) and (orientation:landscape){main{display:grid;grid-template-columns: minmax(190px,255px) minmax(0,640px);gap:24px;justify-content:center}#side{display:block;border-right:1px solid var(--line);padding-right:16px}#body{margin:0}}
+h1,h2,h3,p{margin:0 0 8px;overflow-wrap:anywhere} h1{font-size:clamp(1.14rem,3.8vw,1.56rem);line-height:1.2} h2{font-size:1.15rem} h3{font-size:1rem}
+button,input,textarea,select{font:inherit;color:inherit;max-width:100%}
+button,summary,input,select{min-height:48px} button{min-width:48px;border:1px solid #89939d;padding:7px 12px;border-radius:8px;background:#fff;cursor:pointer;text-align:center;overflow-wrap:anywhere}
+button:hover{background:#edf1f4} button[aria-current="true"],button[aria-pressed="true"]{border:2px solid currentColor;background:#eef3f8}
+button.primary{display:block;width:100%;min-height:52px;color:white;background:#202428;border-color:#202428;margin:8px 0}
+button.primary:hover{background:#383e44}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{width:100%;border:1px solid #89939d;border-radius:8px;padding:5px 9px;background:#fff}
+.measure input{font-size:32px;font-variant-numeric:tabular-nums;scroll-margin-block:72px 78px;padding:0 8px}
+.unit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.measure label{display:block}.hint,small{font-size:.84rem;color:#4b5460}
+.error,.open{color:var(--red)} .component{color:var(--blue)} .heat,.receipt{color:var(--green)}
+.receipt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;min-width:0}
+.receipt span{overflow-wrap:anywhere}.receipt:empty,.error:empty{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.stack{display:grid;gap:8px}.stack label{display:block}.stack button{text-align:left}
+fieldset{padding:8px;border:1px solid var(--line);border-radius:8px;margin:0 0 8px;min-width:0}legend{padding:0 4px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:0 8px 8px}summary{cursor:pointer;padding:9px 0;align-content:center}
+.sketch{float:right;width:115px;height:88px;margin:0 0 5px 8px;color:#202428}
+.context{margin-bottom:8px;display:flow-root}.context p:last-child{margin-bottom:0}
+dialog{max-width:min(100% - 24px,550px);width:100%;max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:16px}
+dialog::backdrop{background:#20242877}
+ul{padding-left:22px;margin-top:4px} li{overflow-wrap:anywhere}
+iframe{width:100%;height:72vh;border:1px solid var(--line)}
+#log{max-height:10em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+body.keyboard header{position:static}body.keyboard .sketch,body.keyboard .measure .secondary{display:none}
+body.keyboard main{padding-bottom:8px}
+.headerActions{display:flex;gap:8px;align-items:center}
+.sketching #body{max-width:none}
+.roomDiagram{display:block;width:100%;max-height:58dvh;overflow:visible;margin:0 auto 10px;touch-action:manipulation}
+.roomDiagram text{font-size:12px;font-weight:650;text-anchor:middle;fill:#202428}
+.roomDiagram .diagonalText{paint-order:stroke;stroke:white;stroke-width:4px;stroke-linejoin:round}
+.roomDiagram .entrance{font-size:10px}
+.roomDiagram .partLabel,.roomDiagram .diagonalText,.roomDiagram .diagramLabels{pointer-events:none}
+.roomDiagram .component{fill:var(--blue)}.roomDiagram .heat{fill:var(--green)}.roomDiagram .open{fill:var(--red)}
+.roomDiagram .wall{stroke:#202428;stroke-width:4}.roomDiagram .pending{stroke:#bbc3cb;stroke-dasharray:6 4}
+.roomDiagram .diagonal{stroke:#657583;stroke-width:1.3}
+.roomDiagram [data-sketch]{cursor:pointer}
+.roomDiagram .hitLine,.roomDiagram .hitDot{stroke:transparent;stroke-width:48px;vector-effect:non-scaling-stroke;fill:none;pointer-events:stroke}
+.roomDiagram .corner{fill:white;stroke:#202428;stroke-width:2}
+.roomDiagram .partDot{fill:white;stroke:currentColor;stroke-width:1.5}
+.roomDiagram [data-sketch]:focus-visible{outline:none}
+.roomDiagram [data-sketch]:focus-visible :is(.wall,.corner,.diagonal,.partDot){stroke:#164d85;stroke-width:4}
+#sketchDetail{border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
+.priorReading{font-size:.84rem;margin:0}
+@media(max-width:949px), (orientation:portrait){body.sketching main{min-height:calc(100dvh - 65px)}}
+@media(max-width:360px){.headerActions{gap:4px}.headerActions button{font-size:.82rem;padding-inline:5px}}
+</style>
+</head>
+<body>
+<header><div><strong>Messseite v10.1</strong><small id="connection">Handeingabe möglich</small></div><div class="headerActions"><button id="roomSketch">Skizze</button><button id="note">Anmerkung</button></div></header>
+<main><aside id="side" aria-label="Räume und Wände"></aside><div id="body">
+<div id="receipt" class="receipt" role="status" aria-atomic="true"></div>
+<section id="screen"></section>
+<p id="error" class="error" role="alert"></p>
+</div></main>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<script>
+"use strict";
+let dev=null,ch=null,lastSig='',lastT=0;
+function log(message) {
+  logLines.unshift(new Date().toLocaleTimeString()+' · '+message);
+  logLines=logLines.slice(0,40);
+  if ($('log')) $('log').textContent=logLines.join('\n');
+}
+const SVC_ALT='00005301-0000-0041-5253-534f46540000', CHR_ALT='00004301-0000-0041-5253-534f46540000'; // GLM 50 C (ältere Baureihe), laut nRF Connect an Martins Gerät
+const SVC='02a6c0d0-0451-4000-b000-fb3210111989', CHR='02a6c0d1-0451-4000-b000-fb3210111989'; // GLM 50-27 C u. a.
+const AN=new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]);   // AutoSync ein: Laser sendet jeden Messwert
+const AUSL=new Uint8Array([0xC0,0x56,0x01,0x00,0x1E]);      // Messung auslösen (laut CaveSurvey #150, ungetestet am 50 C)
+
+const $ = id => document.getElementById(id);
+const html = value => String(value ?? '').replace(/[&<>"']/g, ch =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+const uid = () => crypto.randomUUID();
+const utc = () => new Date().toISOString();
+const fmt = value => Number(value).toFixed(3).replace('.', ',');
+const copy = value => JSON.parse(JSON.stringify(value));
+const device = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Gerät';
+const storageKey = 'wurzbach-messseite-v10';
+const legacyKey = 'aufmass_wurzbach_v1';
+const backupKey = 'wurzbach-v9-sicherung-vor-v10';
+const typeName = {window:'Fenster', door:'Tür', passage:'Wandöffnung', heat:'Heizkörper'};
+const v9Type = {Fenster:'window', Tür:'door', Heizkörper:'heat'};
+const stage = {height:'Eckhöhe', wall:'Wandlänge', distance:'Abstand Ecke', width:'Öffnungsbreite',
+  sill:'Brüstung', lintel:'Sturz', passage:'Durchgangshöhe', thickness:'Wandstärke'};
+let data = {rooms:[], values:[], notes:[], room:null, receipt:null, saved:'', exported:null, legacyRaw:null};
+let storageError = '';
+let persisted = null;
+let view = 'home';
+let edit = null;
+let draftStep = '';
+let laser = null;
+let source = 'hand';
+let unusual = null;
+let connected = false;
+let logLines = [];
+const currentRoom = () => data.rooms.find(room => room.id === data.room);
+const context = room => [room?.floor, room?.name].filter(Boolean).join(' · ');
+const partName = part => part && (typeName[part.type] + ' ' + part.number);
+const partLabel = part => partName(part) + ' (Wand ' + part.wall + ')';
+const valueFor = (room, key) => data.values.findLast(item => item.room === room.id && item.step === key);
+function transact(change) {
+  if (storageError) { showError(storageError); return false; }
+  try {
+    if (localStorage.getItem(storageKey) !== persisted) {
+      showError('Der Stand wurde in einem anderen Tab geändert. Bitte diesen Tab neu laden.');
+      return false;
+    }
+    const next = copy(data);
+    change(next);
+    next.saved = utc();
+    const serialized = JSON.stringify(next);
+    localStorage.setItem(storageKey,serialized);
+    persisted=serialized;
+    data = next;
+    return true;
+  } catch {
+    showError('Speichern fehlgeschlagen. Die Eingabe bleibt erhalten.');
+    return false;
+  }
+}
+function createRoom(name, floor, entry, corners, id = uid()) {
+  return {id, name, floor, entry, corners, position:'h1', parts:[], free:[]};
+}
+function loadData() {
+  try {
+    const stored = persisted = localStorage.getItem(storageKey);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (!Array.isArray(parsed.rooms) || !Array.isArray(parsed.values) || !Array.isArray(parsed.notes)) throw Error();
+      data = parsed;
+    }
+    migrateLegacy();
+  } catch {
+    storageError = 'Der gespeicherte Stand lässt sich nicht übernehmen. Bitte Speicherzugriff prüfen.';
+  }
+}
+function migrateLegacy() {
+  const raw = localStorage.getItem(legacyKey);
+  if (!raw || data.legacyRaw === raw) return;
+  if (localStorage.getItem(storageKey)!==persisted) throw Error('Der Stand wurde in einem anderen Tab geändert.');
+  const previous = data.legacyRaw ? JSON.parse(data.legacyRaw) : null;
+  const old = JSON.parse(raw);
+  if (!Array.isArray(old.werte)) throw Error();
+  if (localStorage.getItem(backupKey) === null) localStorage.setItem(backupKey, raw);
+  const next = copy(data);
+  const rooms = [...new Set([...(old.raeume || []), ...Object.keys(old.rg || {}), ...old.werte.map(x => x.raum)])];
+  for (const name of rooms) {
+    const id = 'v9-raum:' + name;
+    const group = old.rg?.[name] || {};
+    const before = previous?.rg?.[name] || {};
+    let room = next.rooms.find(item => item.id === id);
+    if (!room) {
+      room = createRoom(name, '', '', group.waende || 4, id);
+      room.position = legacyStep(group.akt?.split('|')[0], group.akt?.split('|')[1]) || 'h1';
+      next.rooms.push(room);
+    } else if (group.waende > room.corners && group.waende !== before.waende) {
+      room.corners = group.waende;
+    }
+    room.free = [...new Set([...room.free, ...(group.frei || [])])];
+    for (const part of group.oeff || []) {
+      const partId = id + ':' + part.typ + ':' + part.nr + ':' + part.wand;
+      const item = room.parts.find(x => x.id === partId);
+      const opts = legacyOptions(part);
+      const prior = (before.oeff || []).find(x => x.typ === part.typ && x.nr === part.nr && x.wand === part.wand);
+      if (!item) room.parts.push({id:partId, type:v9Type[part.typ] || 'passage', wall:part.wand, number:part.nr, opts, legacy:part});
+      else if (JSON.stringify(prior) !== JSON.stringify(part)) {
+        const oldOpts = prior ? legacyOptions(prior) : {};
+        for (const [k,v] of Object.entries(opts)) if (oldOpts[k] !== v) item.opts[k] = v;
+        item.legacy = part;
+      }
+    }
+    const originalRows = old.werte.filter(x => x.raum === name);
+    for (const [index, item] of originalRows.entries()) {
+      const rowId = String(item.nr);
+      const matching = next.values.find(x => x.room === id && x.id === rowId);
+      const previousRow = previous?.werte.find(x => x.nr === item.nr && x.raum === name);
+      if (matching && JSON.stringify(previousRow) === JSON.stringify(item)) continue;
+      const part = room.parts.find(x => item.bez === partLabel(x) || item.bez?.startsWith(partLabel(x) + ' '));
+      const step = legacyStep(item.art, item.bez, part);
+      const row = {id:rowId, room:id, step:step || 'legacy:' + index, wall:part?.wall || Number(item.bez?.match(/^(?:Wand|Ecke) (\d+)/)?.[1]) || 0,
+        part:part?.id, art:item.art, label:item.bez, value:item.m, raw:item.roh,
+        correction:item.korr_mm || 0, source:item.quelle, time:item.utc, legacy:item};
+      if (matching) Object.assign(matching, row);
+      else next.values.push(row);
+    }
+  }
+  if (!next.room) next.room = next.rooms.find(room => room.name === old.raum)?.id || next.rooms[0]?.id || null;
+  next.legacyRaw = raw;
+  const serialized=JSON.stringify(next);
+  localStorage.setItem(storageKey,serialized);
+  persisted=serialized;
+  data = next;
+}
+function legacyOptions(part) {
+  const open = part.oeffnet === 'innen' ? 'zu mir' : part.oeffnet === 'aussen' ? 'von mir weg' : '';
+  const count = part.art?.startsWith('2fluegel') ? '2' : '1';
+  const art = part.typ === 'Tür' && part.art?.includes('fluegel') ? 'Drehtür'
+    : ({fest:'Fest', '1fluegel':'1 Flügel', '2fluegel':'2 Flügel', schiebe:'Schiebetür',zarge:'Nur Zarge',sonstiges:'Sonstiges'})[part.art?.replace('_oberlicht','')];
+  return {art, leaves:count, upper:part.art?.endsWith('_oberlicht')?'fest':'kein', lower:'kein', band1:part.band, opening1:open,
+    locked:part.abschliessbar, sidelight:part.seitenteil, text:part.text};
+}
+function legacyStep(art, label, part) {
+  if (!art || !label) return '';
+  const n = label.match(/\d+/)?.[0];
+  if (part) {
+    const key = ({'Fenster Breite':'width','Tür Breite':'width','Fenster Höhe':'windowHeight','Tür Höhe':'passage',
+      'Tür Abstand':'distance','Fenster Abstand':'distance',Brüstung:'sill',
+      'Tür Laibung':'thickness','Blattbreite':'leaf1','Blattbreite links':'leaf1','Blattbreite rechts':'leaf2',
+      'Flügelbreite':'leaf1','Flügelbreite links':'leaf1','Flügelbreite rechts':'leaf2','Oberlichthöhe':'upperHeight',
+      'Laibung innen':'revealInside','Laibung außen':'revealOutside',Rahmentiefe:'frame','Fensterbank-Überstand innen':'overhangIn',
+      'Fensterbank-Überstand außen':'overhangOut','Seitenteil-Breite':'sideWidth','Stufen Anzahl':'stepsCount',
+      Stufenhöhe:'stepsHeight',Stufentiefe:'stepsDepth','Heizkörper Länge':'heatLength','Heizkörper Breite':'heatLength','Heizkörper Höhe':'heatHeight',
+      'Heizkörper Bautiefe':'heatDepth','Heizkörper Abstand':'distance','Heizkörper Bodenabstand':'heatFloor'})[art];
+    return key ? part.id + ':' + key : '';
+  }
+  if (art === 'Raumhöhe') return 'h' + n;
+  if (art === 'Wandlänge') return 'w' + n;
+  if (art === 'Diagonale 1') return 'd1-3';
+  if (art === 'Diagonale 2') return 'd2-4';
+  if (art === 'Diagonale' && /^Ecke \d+→\d+$/.test(label)) return 'd'+label.slice(5).replace('→','-');
+  if (art === 'Sonstiges') return 'frei:' + label;
+  return '';
+}
+const measure = (key, title, art, hint = '', opts = {}) => ({key,title,art,hint,...opts});
+const choice = (key, title, options, suggested) => ({key,title,options,suggested});
+const baseParts = [
+  measure('distance','Abstand zur Bezugsecke',stage.distance,'Bis zur nächstgelegenen Kante von Öffnung oder Heizkörper.',{zero:true}),
+  measure('width','Lichte Öffnungsbreite',stage.width,'Laibung bis Laibung, bei Zargentüren zwischen den Zargen.',{max:4})
+];
+const sideOptions = [['links','Band links'],['rechts','Band rechts']];
+const openOptions = [['zu mir','Öffnet zu mir'],['von mir weg','Öffnet von mir weg']];
+const lightOptions = [['kein','Kein'],['fest','Fest'],['beweglich','Beweglich']];
+const yesNo = [['ja','Ja'],['nein','Nein']];
+const upperHeight = measure('upperHeight','Oberlichthöhe','Oberlichthöhe');
+function leaf(number, label, suggestedBand, suggestedDirection, scope = 'leaf' + number) {
+  return [
+    measure(scope,label + ' · Breite',label + ' Breite'),
+    choice('band' + number,label + ' · Bandseite',sideOptions,suggestedBand),
+    choice('opening' + number,label + ' · Öffnungsrichtung',openOptions,suggestedDirection)
+  ];
+}
+function reverseDoors(room, part) {
+  return data.rooms.flatMap(other => other.id === part.opts.to ? other.parts.filter(candidate =>
+    candidate.opts.to === room.id && candidate.pair &&
+      (!room.parts.some(x => x.id !== part.id && x.pair === candidate.pair))).map(candidate => [other,candidate]) : []);
+}
+function partSteps(room, part, optional = false) {
+  const o = part.opts;
+  let fields = [];
+  if (part.type === 'heat') {
+    fields = [measure('heatLength','Länge','Heizkörper Länge'),measure('heatHeight','Höhe','Heizkörper Höhe'),
+      measure('heatDepth','Bautiefe','Heizkörper Bautiefe'),baseParts[0],
+      measure('heatFloor','Höhe über Fertigfußboden','Heizkörper Bodenabstand','Fertigfußboden bis Unterkante.',{zero:true})];
+  }
+  if (part.type === 'window') {
+    fields = [...baseParts, measure('windowHeight','Lichte Öffnungshöhe','Fenster Höhe'),
+      measure('sill','Brüstungshöhe',stage.sill,'Fertigfußboden bis Oberkante Fensterbank innen. Ohne Fensterbank bis Unterkante Rahmen.',{zero:true}),
+      measure('lintel','Sturzhöhe',stage.lintel,'Fertigfußboden bis Oberkante Öffnung.'),
+      choice('art','Fensterart',[['Fest','Fest'],['1 Flügel','1 Flügel'],['2 Flügel','2 Flügel']])];
+    if (o.art === '1 Flügel') fields.push(...leaf(1,'Flügel',null,'zu mir'));
+    if (o.art === '2 Flügel') fields.push(...leaf(1,'Linker Flügel','links','zu mir'),...leaf(2,'Rechter Flügel','rechts','zu mir'));
+    fields.push(choice('upper','Oberlicht',lightOptions),choice('lower','Unterlicht',lightOptions));
+    if (o.upper === 'beweglich') fields.push(...leaf(3,'Oberlicht',null,'zu mir'));
+    if (o.lower === 'beweglich') fields.push(...leaf(4,'Unterlicht',null,'zu mir'));
+  }
+  if (part.type === 'door' || part.type === 'passage') {
+    const dest = [['außen','Außen'],['noch nicht angelegt','Noch nicht angelegt'],
+      ...data.rooms.filter(item => item.id !== room.id).map(item => [item.id, context(item)])];
+    const candidates = reverseDoors(room,part);
+    fields.push(choice('to','Führt zu Raum …',dest));
+    if (!part.counterpart && candidates.length) fields.push(choice('pair','Bereits erfasste Tür auswählen',[
+      ...candidates.map(([other,candidate]) => [candidate.id,context(other)+' · '+partLabel(candidate)]),['new','Andere Tür']]));
+    fields.push(baseParts[0]);
+    if (!part.counterpart) {
+      fields.push(baseParts[1],measure('passage','Durchgangshöhe',stage.passage),
+        measure('thickness','Wandstärke an der Öffnung',stage.thickness,'Laibungstiefe von Raumkante zu Raumkante.'));
+      if (part.type === 'door') fields.push(choice('art','Türart',[['Drehtür','Drehtür'],['Schiebetür','Schiebetür'],['Nur Zarge','Nur Zarge']]));
+      if (o.art === 'Drehtür') {
+        fields.push(choice('leaves','Anzahl Türblätter',[['1','Ein Blatt'],['2','Zwei Blätter']]));
+        if (o.leaves === '2') fields.push(...leaf(1,'Linkes Blatt'),...leaf(2,'Rechtes Blatt'),
+          choice('access','Gehflügel',[['links','Links'],['rechts','Rechts']]));
+        if (o.leaves === '1') fields.push(...leaf(1,'Türblatt'));
+      }
+      if (o.art === 'Schiebetür') fields.push(choice('direction','Schieberichtung',[['links','Schiebt nach links'],['rechts','Schiebt nach rechts']]),
+        choice('slide','Läuft …',[['in der Wand','In der Wand'],['vor der Wand','Vor der Wand']]),
+        choice('slideSide','Auf welcher Raumseite?', [['diese Raumseite','Diese Raumseite'],['andere Raumseite','Andere Raumseite']]));
+    }
+  }
+  if (optional) {
+    fields = part.type === 'window' ? [measure('revealInside','Laibung innen','Laibung innen'),measure('frame','Rahmentiefe','Rahmentiefe'),
+      measure('revealOutside','Laibung außen','Laibung außen'),measure('overhangIn','Fensterbank-Überstand innen','Fensterbank-Überstand innen','',{zero:true}),
+      measure('overhangOut','Fensterbank-Überstand außen','Fensterbank-Überstand außen','',{zero:true}),
+      ...(o.upper && o.upper !== 'kein' ? [upperHeight] : [])] : [];
+    if (part.type === 'door' && !part.counterpart) {
+      fields.push(choice('locked','Abschließbar?',yesNo),choice('sidelight','Festes Seitenteil?',yesNo));
+      if (o.sidelight === 'ja') fields.push(measure('sideWidth','Seitenteil · Breite','Seitenteil-Breite'));
+      fields.push(measure('stepsCount','Außenstufen · Anzahl','Stufen Anzahl','',{zero:true,count:true}));
+      if ((valueFor(room,part.id+':stepsCount')?.value || 0) > 0) fields.push(measure('stepsHeight','Stufenhöhe','Stufenhöhe'),measure('stepsDepth','Stufentiefe','Stufentiefe'));
+    }
+  }
+  return fields.map(field => ({...field, local:field.key, key:part.id+':'+field.key, wall:part.wall, part, optional}));
+}
+function diagonals(room) {
+  const ends = room.corners === 4 ? [[1,3],[2,4]]
+    : Array.from({length:Math.max(0,room.corners-3)},(_,i) => [1,i+3]);
+  return ends.map(([a,b]) => measure('d'+a+'-'+b,'Ecke '+a+' → '+b,'Diagonale',
+    'Mit dem iPhone messen: oberhalb der Möbel, so hoch wie nötig. Diagonalen etwa auf gleicher Höhe. Eckkorrektur +22,5 mm.',
+    {diagonal:true,label:'Ecke '+a+'→'+b}));
+}
+function wallSteps(room, n) {
+  const next = n % room.corners + 1;
+  return [measure('h'+n,'Höhe an Ecke '+n,stage.height,'Vom Fertigfußboden bis zur Decke.',{wall:n,label:'Ecke '+n,min:2,max:3.5}),
+    measure('w'+n,'Wand '+n+' · Ecke '+n+' bis Ecke '+next,stage.wall,'Mit dem iPhone: oberhalb der Möbel, so hoch wie nötig.',
+      {wall:n,label:'Wand '+n+' (Ecke '+n+'→'+next+')',max:12})];
+}
+function allSteps(room) {
+  const ordered = [];
+  for (let n=1;n<=room.corners;n++) {
+    ordered.push(...wallSteps(room,n));
+    for (const part of room.parts.filter(item => item.wall === n)) ordered.push(...partSteps(room,part),...partSteps(room,part,true));
+    ordered.push({key:'p'+n,wall:n,title:'Bauteile an Wand '+n});
+  }
+  return [...ordered,...diagonals(room),...room.free.map(title => measure('frei:'+title,title,'Sonstiges'))];
+}
+function nextStep(room, step) {
+  if (step.part) {
+    const steps = partSteps(room,step.part,step.optional);
+    const after = steps.slice(steps.findIndex(x => x.key === step.key)+1).find(x => !valueFor(room,x.key));
+    return after?.key || 'p'+step.wall;
+  }
+  if (step.key.startsWith('h')) return 'w'+step.wall;
+  if (step.key.startsWith('w')) return 'p'+step.wall;
+  if (step.key.startsWith('frei:') || step.key.startsWith('legacy:')) return room.position;
+  const steps = diagonals(room);
+  return steps[steps.findIndex(x => x.key === step.key)+1]?.key || 'check';
+}
+
+const mainButton = (text, id, type = 'button') => '<button class="primary" type="'+type+'" id="'+id+'">'+html(text)+'</button>';
+const button = (text, action, arg = '', cls = '') => '<button type="button" class="'+cls+'" data-action="'+action+'" data-arg="'+html(arg)+'">'+html(text)+'</button>';
+const screen = () => $('screen');
+const showError = text => {
+  const box = $('dialog').open ? $('dialogError') : $('error');
+  (box || $('fieldError') || $('error')).textContent = text;
+};
+function move(target) {
+  view = target;
+  edit = null;
+  render(true);
+}
+function setPosition(key, room = currentRoom()) {
+  if (transact(next => {next.rooms.find(item => item.id === room.id).position = key;})) move(key === 'check' ? 'check' : 'work');
+}
+function pickRoom(id) {
+  if (transact(next => {next.room = id;})) move('home');
+}
+function render(focus = false) {
+  const room = currentRoom();
+  document.body.classList.toggle('sketching',view==='sketch');
+  $('roomSketch').disabled=!room;
+  $('roomSketch').setAttribute('aria-pressed',String(view==='sketch'));
+  $('error').textContent = storageError;
+  $('side').innerHTML = room ? '<h2>Räume und Wände</h2><div class="stack">'+
+    data.rooms.map(r => button(context(r),'pick',r.id)).join('')+
+    Array.from({length:room.corners},(_,i) => view==='sketch'?sketchItem('Wand '+(i+1),'wall',i+1):button('Wand '+(i+1),'wall',i+1)).join('')+'</div>' : '';
+  const receipt = data.receipt;
+  const receiptValue = receipt && data.values.find(item => item.room === receipt.room && item.id === receipt.id);
+  $('receipt').innerHTML = receipt ? '<span>'+html(receipt.text)+'</span>'+
+    '<div class="actions">'+(receiptValue ? button('Ändern','edit',JSON.stringify([receiptValue.room,receiptValue.id])) : '')+
+    (view==='sketch' && receipt.room===room?.id && receipt.step ? button('Anmerkung zum Wert','sketchNote',receipt.step) : '')+'</div>' : '';
+  if (view === 'home') renderHome(room);
+  if (view === 'rooms') renderRooms();
+  if (view === 'new') renderNew();
+  if (view === 'work') renderWork(room);
+  if (view === 'check') renderCheck(room);
+  if (view === 'export') renderExport(room);
+  if (view === 'more') renderMore(room);
+  if (view === 'sketch') renderRoomSketch(room);
+  if (focus) $('heading')?.focus({preventScroll:true});
+}
+function heading(title, hint = '') {
+  return '<h1 id="heading" tabindex="-1">'+html(title)+'</h1>'+(hint ? '<p class="hint">'+html(hint)+'</p>' : '');
+}
+function nav({check = true} = {}) {
+  return '<nav class="actions" aria-label="Messseite">'+button('Raum','view','home')+
+    (check ? button('Rundgang prüfen','view','check') : '')+button('Export','view','export')+button('Mehr','view','more')+'</nav>';
+}
+function renderHome(room) {
+  const position = room?.position;
+  const step = room && allSteps(room).find(item => item.key === position);
+  screen().innerHTML = heading(room ? context(room) : 'Aufmaß starten')+
+    (room ? '<p>Letzte Arbeitsposition · '+html(step?.title || 'Rundgang prüfen')+'</p>'+
+      mainButton('Hier weitermessen','resume')+'<div class="actions">'+button('Raum wechseln','view','rooms')+
+      button(connected?'Laser trennen':'Laser verbinden','bluetooth')+'</div>'+nav()
+    : mainButton('Raum anlegen','create')+'<div class="actions">'+button('CSV laden','view','export')+button('Mehr','view','more')+'</div>');
+  if (room) $('resume').onclick = () => move(room.position === 'check' ? 'check' : 'work');
+  else $('create').onclick = () => move('new');
+}
+function renderRooms() {
+  screen().innerHTML = heading('Raum wechseln')+'<div class="stack">'+data.rooms.map(room => button(context(room),'pick',room.id)).join('')+
+    '</div>'+mainButton('Raum anlegen','create')+nav();
+  $('create').onclick = () => move('new');
+}
+function roomForm(room) {
+  return '<form id="roomForm" class="stack"><label>Geschoss<input name="floor" required value="'+html(room?.floor ?? '')+'" placeholder="z. B. OG 1"></label>'+
+    '<label>Raumname<input name="name" required value="'+html(room?.name ?? '')+'" placeholder="z. B. Küche"></label>'+
+    '<label>Eingangstür<input name="entry" required value="'+html(room?.entry ?? '')+'" list="entryOptions" placeholder="z. B. Tür zum Flur">'+
+    '<datalist id="entryOptions"><option>Tür zum Flur</option><option>Tür nach außen</option><option>Offener Zugang</option>'+
+    data.rooms.filter(x => x.id !== room?.id).map(x=>'<option>'+html('Tür zu '+context(x))+'</option>').join('')+'</datalist></label>'+
+    '<label>Zahl der Ecken<input name="corners" required type="number" min="'+(room?.corners || 3)+'" max="40" value="'+(room?.corners ?? 4)+'"></label>'+
+    '<p class="hint">Vom Rauminneren auf die Eingangstür gesehen liegt Ecke 1 links neben der Tür. Wand 1 ist die Türwand. In der Draufsicht geht es im Uhrzeigersinn weiter.</p>'+
+    mainButton(room?'Raumangaben speichern':'Raum anlegen','saveRoom','submit')+'</form>';
+}
+function bindRoomForm(room, done) {
+  $('roomForm').onsubmit = event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const floor = form.get('floor').trim(), name = form.get('name').trim(), entry = form.get('entry').trim();
+    const corners = Number(form.get('corners'));
+    if (!floor || !name || !entry) {showError('Bitte Geschoss, Raum und Eingangstür angeben.'); return;}
+    if (data.rooms.some(x => x.id !== room?.id && x.floor === floor && x.name === name)) {showError('Diesen Raum gibt es bereits.'); return;}
+    const updated = room ? {...room,name,floor,entry,corners} : createRoom(name,floor,entry,corners);
+    if (transact(next => {
+      if (room) next.rooms[next.rooms.findIndex(item => item.id === room.id)] = updated;
+      else next.rooms.push(updated);
+      next.room = updated.id;
+    })) done();
+  };
+}
+function renderNew() {
+  screen().innerHTML = heading('Raum anlegen')+roomForm(null)+nav({check:false});
+  bindRoomForm(null, () => move('work'));
+}
+function sketch(room, step) {
+  const n = room.corners, first = Math.PI*1.5-Math.PI/n;
+  const point = i => [58 + 39*Math.cos(first + 2*Math.PI*i/n),41 + 32*Math.sin(first + 2*Math.PI*i/n)];
+  const points = Array.from({length:n},(_,i)=>point(i));
+  // Wand 1 führt von oben links nach oben rechts; Raumsicht liegt darunter.
+  const svg = points.map(([x,y],i) => {
+    const [ex,ey] = points[(i+1)%n];
+    const px = 58+(x-58)*1.23, py = 41+(y-41)*1.23+4;
+    return '<line x1="'+x+'" y1="'+y+'" x2="'+ex+'" y2="'+ey+'" stroke="'+(i+1===step?.wall?'#164d85':'#202428')+
+      '" stroke-width="'+(i+1===step?.wall?4:1.6)+'"/><text x="'+px+'" y="'+py+'" text-anchor="middle" font-size="'+(n>12?7:10)+
+      '" font-weight="700" fill="#202428">'+(i+1)+'</text>';
+  }).join('');
+  const [a,b] = points;
+  const dx = (b[0]-a[0])*0.35;
+  const opening = '<line x1="'+(a[0]+dx)+'" x2="'+(b[0]-dx)+'" y1="'+a[1]+'" y2="'+b[1]+'" stroke="white" stroke-width="6"/>'+
+    '<text x="58" y="'+(a[1]+13)+'" text-anchor="middle" font-size="8">Eingang</text>';
+  const bands = step?.part && (step.local?.startsWith('band') || step.local?.startsWith('opening'));
+  const detail = bands ? '<text x="58" y="58" text-anchor="middle" font-size="9" fill="#164d85">← links · rechts →</text>' : '';
+  return '<svg class="sketch" viewBox="0 0 116 84" role="img" aria-label="Skizze: Ecke 1 links neben der Eingangstür, Wände im Uhrzeigersinn. '+html(bands?'Links und rechts aus dem Raum gesehen.':'')+'">'+svg+opening+detail+'</svg>';
+}
+function workContext(room, step) {
+  return '<div class="context">'+sketch(room,step)+'<p class="hint">'+html(context(room))+
+    (step?.wall?' · Wand '+step.wall:'')+(step?.part?' · '+html(partName(step.part)):'')+'</p>'+
+    heading(step.title,step.hint || (step.part && step.options?'Von diesem Raum aus gesehen.':''))+'</div>';
+}
+function findStep(room, key) {
+  const step = allSteps(room).find(x => x.key === key);
+  if (step) return step;
+  const prior = valueFor(room,key);
+  return prior && measure(key,prior.art || prior.label,prior.art,'',{wall:prior.wall,label:prior.label,
+    part:room.parts.find(part=>part.id===prior.part),count:prior.art==='Stufen Anzahl',diagonal:prior.art?.startsWith('Diagonale'),
+    zero:prior.art===stage.distance || prior.value===0});
+}
+function renderWork(room) {
+  if (!room) {move('new');return;}
+  const step = findStep(room,edit?.step || room.position) || allSteps(room)[0];
+  if (!step) return;
+  if (draftStep !== room.id+'|'+step.key) {draftStep=room.id+'|'+step.key;source='hand';laser=null;unusual=null;}
+  const prior = edit?.id ? data.values.find(row=>row.room===room.id && row.id===edit.id) : valueFor(room,step.key);
+  if (step.key === 'p'+step.wall) {renderParts(room,step);return;}
+  let body = workContext(room,step);
+  if (step.options) {
+    const oldChoice=step.options.find(([id])=>id===step.part.opts[step.local])?.[1] || step.part.opts[step.local];
+    body += (edit?.returning==='sketch'?'<p>Bisher · '+html(oldChoice || 'offen')+'</p>':'')+'<div class="actions">'+step.options.map(([value,label]) =>
+      '<button data-action="choose" data-arg="'+html(value)+'" aria-pressed="'+(step.part.opts[step.local]===value)+'">'+html(label)+
+      (step.suggested===value && !step.part.opts[step.local]?' <small>vorbelegt</small>':'')+'</button>').join('')+'</div>'+
+      (edit?.returning==='sketch'?'<button class="primary" type="button" id="saveChoice" disabled data-action="saveSketchChoice">Änderung speichern</button>':'');
+  } else {
+    body += '<form class="measure" id="measureForm">'+
+      (edit?'<p class="priorReading">Bisher · '+html(sketchValue(prior))+'</p>':'')+
+      '<label for="reading">'+(edit?'Neuer Wert':step.count?'Anzahl':'Messwert')+'</label>'+
+      '<div class="unit"><input id="reading" inputmode="'+(step.count?'numeric':'decimal')+'" type="text" autocomplete="off" value="'+
+      html(edit && prior?.value != null ? (step.count ? prior.raw ?? prior.value : fmt(prior.raw ?? prior.value)) : '')+'"><span>'+(step.count?'':'m')+'</span></div>'+
+      mainButton(edit?'Änderung speichern':step.art===stage.wall?'Wandmaß speichern':'Maß speichern','saveValue','submit')+'<p class="error" id="fieldError" role="alert"></p>'+
+      '<p class="hint secondary" id="source">Quelle · Hand</p>'+
+      '<button class="secondary" type="button" id="takeLaser" hidden>Laserwert übernehmen</button></form>';
+  }
+  body += '<div class="actions">'+button('Offen','open')+(edit?button('Zurück','cancelEdit'):'')+
+    (step.part && edit?.returning!=='sketch'?button('Zur Wand','goto','p'+step.wall):'')+'</div>'+
+    (edit?.returning==='sketch'?'':nav());
+  screen().innerHTML = body;
+  if (!step.options) bindMeasure(room,step,prior);
+  screen().dataset.step = step.key;
+}
+const currentStep = () => currentRoom() && findStep(currentRoom(), screen().dataset.step);
+const displayValue = item => item.value == null ? '? Offen' : item.art === 'Stufen Anzahl' ? String(item.value) : fmt(item.value)+' m';
+function bindMeasure(room,step,prior) {
+  const input = $('reading');
+  input.oninput = () => {source='hand';unusual=null;$('source').textContent='Quelle · Hand';showError('');};
+  input.onfocus = () => keepVisible();
+  $('takeLaser').onclick = applyLaser;
+  $('measureForm').onsubmit = event => {
+    event.preventDefault();
+    if (!event.currentTarget.isConnected) return;
+    if (edit?.id && prior?.id !== edit.id) return;
+    const raw = input.value.trim(), value = Number(raw.replace(',','.'));
+    const syntax = step.count ? /^\d+$/ : /^\d+(?:[.,]\d+)?$/;
+    if (!syntax.test(raw) || !Number.isFinite(value) || value < (step.zero ? 0 : Number.MIN_VALUE)) {
+      showError(step.count?'Bitte eine ganze Anzahl angeben.':step.zero?'Bitte eine Länge ab null eingeben, z. B. 0,25 m.':'Bitte eine Länge größer als null eingeben, z. B. 2,43 m.');
+      return;
+    }
+    const token = room.id + step.key + value + source;
+    if (((step.min && value < step.min) || (step.max && value > step.max)) && unusual !== token) {
+      unusual = token;
+      $('saveValue').textContent = fmt(value)+' m bestätigen';
+      showError('Ungewöhnlicher Wert. Bitte '+fmt(value)+' m prüfen und bestätigen.');
+      return;
+    }
+    const correction = step.diagonal ? 22.5 : 0;
+    const result = Math.round((value + correction/1000 + Number.EPSILON)*1000)/1000;
+    storeReading(room,step,{value:result,raw:value,correction,source},prior);
+  };
+}
+function applyLaser() {
+  const input = $('reading');
+  if (!input || laser == null) return;
+  input.value=fmt(laser);
+  $('source').textContent='Quelle · Laser';
+  $('takeLaser').hidden=true;
+  source='laser';
+  unusual=null;
+}
+function laserProposal(value) {
+  if (!Number.isFinite(value) || value<=0 || view!=='work' || $('dialog').open || !$('reading') || currentStep()?.count) return;
+  laser=value;
+  if (!$('reading').value.trim() || source==='laser') applyLaser();
+  else {
+    $('takeLaser').textContent='Laserwert übernehmen · '+fmt(value)+' m';
+    $('takeLaser').hidden=false;
+  }
+}
+function storeReading(room,step,fields,prior) {
+  const id = prior?.id || uid();
+  const changed=!!edit && (prior?.value!==fields.value || Boolean(prior?.open)!==Boolean(fields.open));
+  const time=utc();
+  const item = {id,room:room.id,step:step.key,wall:step.wall || 0,part:step.part?.id || prior?.part,
+    art:fields.open ? (step.art || step.title) : step.art,label:step.label || (step.part ? partLabel(step.part) : step.title),
+    time,device, changedAt:changed?time:prior?.changedAt,
+    previousValue:changed?prior?.value:prior?.previousValue,...fields};
+  const returning = edit?.returning;
+  const proceed = edit ? room.position : nextStep(room,step);
+  if (!transact(next => {
+    const index = next.values.findIndex(row => row.room===room.id && row.id===id);
+    if (index >= 0) next.values[index]=item;
+    else next.values.push(item);
+    const target = next.rooms.find(x => x.id===room.id);
+    if (step.options && fields.open && step.part) delete target.parts.find(p => p.id===step.part.id).opts[step.local];
+    target.position = proceed;
+    const title=step.key.startsWith('w')?'Wand '+step.wall:step.part?partName(step.part)+' · '+step.title:step.title;
+    const text=changed?'✓ '+title+' · '+sketchValue(item)+' (vorher '+sketchValue(prior)+') geändert'
+      : fields.open?'? Offen · '+step.title:'✓ '+step.title+' · '+displayValue(item)+' gespeichert';
+    next.receipt = {id,room:room.id,step:step.key,text};
+  })) return false;
+  closeDialog();
+  draftStep='';
+  move(returning || (proceed==='check'?'check':'work'));
+  return true;
+}
+function renderParts(room,step) {
+  const parts=room.parts.filter(part=>part.wall===step.wall);
+  const items=parts.map(part=>{
+    const fields=partSteps(room,part);
+    const target=fields.find(field=>!isDone(room,field)) || fields[0];
+    const pending=fields.filter(field=>!isDone(room,field) || valueFor(room,field.key)?.open).length;
+    return button(partName(part)+(pending?' · '+pending+' offen':''),'goto',target?.key || step.key,part.type==='heat'?'heat':'component')+
+      (partSteps(room,part,true).length?button('Weitere Angaben · '+partName(part),'extra',part.id):'');
+  });
+  const next=step.wall<room.corners?'h'+(step.wall+1):diagonals(room)[0]?.key || 'check';
+  screen().innerHTML=workContext(room,step)+'<div class="actions">'+Object.entries(typeName).map(([type,name])=>button(name,'add',type,type==='heat'?'heat':'component')).join('')+
+    '</div>'+(items.length?'<div class="stack">'+items.join('')+'</div>':'')+
+    mainButton(step.wall<room.corners?'Weiter zu Wand '+(step.wall+1):next==='check'?'Rundgang prüfen':'Weiter zu den Diagonalen','nextWall')+
+    '<div class="actions">'+button('Offen','openParts',step.wall)+'</div>'+nav();
+  $('nextWall').onclick=()=>setPosition(next,room);
+  screen().dataset.step=step.key;
+}
+function addPart(type) {
+  const room=currentRoom(), wall=currentStep().wall, id=uid();
+  const part={id,type,wall,number:Math.max(0,...room.parts.filter(x=>x.type===type).map(x=>x.number))+1,
+    opts:type==='passage'?{art:'Wandöffnung'}:{},pair:'',updated:utc()};
+  if (transact(next=>{
+    const room=next.rooms.find(x=>x.id===next.room);
+    room.parts.push(part);
+    room.position=id+':'+(['door','passage'].includes(type)?'to':type==='heat'?'heatLength':'distance');
+  })) move('work');
+}
+function choose(value) {
+  const room=currentRoom(),step=currentStep();
+  if (!step?.options?.some(([id])=>id===value)) return;
+  const prior=valueFor(room,step.key);
+  const returning=edit?.returning;
+  if (!transact(next=>{
+    const target=next.rooms.find(x=>x.id===room.id);
+    const part=target.parts.find(x=>x.id===step.part.id);
+    part.opts[step.local]=value;
+    part.updated=utc();
+    if (step.local==='to' && value!==step.part.opts.to) {
+      if (part.pair) {
+        for (const other of next.rooms) for (const item of other.parts) if (item.pair===part.pair && item.id!==part.id) {
+          item.pair='';delete item.counterpart;delete item.opts.pair;
+        }
+      }
+      delete part.counterpart;
+      delete part.opts.pair;
+      part.pair=next.rooms.some(x=>x.id===value)?uid():'';
+    }
+    if (step.local==='pair') {
+      part.counterpart=value==='new'?null:value;
+      if (part.counterpart) part.pair=reverseDoors(room,step.part).find(([,candidate])=>candidate.id===value)[1].pair;
+    }
+    const fields=partSteps(target,part,step.optional);
+    const following=fields.slice(fields.findIndex(x=>x.key===step.key)+1).find(x=>
+      x.options?!part.opts[x.local] && !valueFor(room,x.key):!valueFor(room,x.key));
+    if (!edit) target.position=following?.key || 'p'+step.wall;
+    if (prior?.open) next.values=next.values.filter(x=>x!==null && !(x.room===room.id && x.id===prior.id));
+    const chosen=step.options.find(([id])=>id===value)[1];
+    const previous=step.options.find(([id])=>id===step.part.opts[step.local])?.[1] || step.part.opts[step.local] || 'offen';
+    if (returning==='sketch') {
+      part.choiceEdits ??= {};
+      if (value!==step.part.opts[step.local]) part.choiceEdits[step.local]={previous,changedAt:part.updated};
+      next.receipt={room:room.id,step:step.key,text:'✓ '+partName(part)+' · '+step.title+' · '+chosen+
+        (value===step.part.opts[step.local]?' gespeichert':' (vorher '+previous+') geändert')};
+    } else if (!step.optional) next.receipt={text:'✓ '+partName(part)+' · '+chosen+' gespeichert'};
+  })) return;
+  move(returning || 'work');
+}
+function isDone(room,step) {
+  return !!(valueFor(room,step.key) || (step.options && step.part.opts[step.local]));
+}
+function openDialog(title, body) {
+  if (!$('dialog').open) $('dialog').showModal();
+  $('dialog').innerHTML=heading(title).replace('id="heading"','id="dialogTitle"')+body+'<p class="error" id="dialogError" role="alert"></p>';
+  $('dialogTitle').focus();
+}
+function closeDialog() {if ($('dialog').open) $('dialog').close();}
+function promptOpen(room,step) {
+  openDialog('Offen · '+step.title,'<form id="openForm"><label for="openReason">Grund (optional)</label><input id="openReason">'+
+    mainButton('Offen speichern','saveOpen','submit')+button('Abbrechen','close')+'</form>');
+  $('openForm').onsubmit=event=>{
+    event.preventDefault();
+    const prior=valueFor(room,step.key);
+    const entered=$('openReason').value.trim();
+    const reason=step.diagonal && room.corners>4
+      ? 'Form nicht bestimmt'+(entered?' · '+entered:'')
+      : entered;
+    if (step.key.startsWith('parts-open')) {
+      if (transact(next=>{
+        const item={id:prior?.id || uid(),room:room.id,step:step.key,wall:step.wall,art:'Bauteile',label:step.title,open:true,reason,time:utc(),device};
+        const index=next.values.findIndex(x=>x.id===item.id && x.room===room.id);
+        if (index<0) next.values.push(item);else next.values[index]=item;
+        next.receipt={text:'? Offen · '+step.title};
+      })) {closeDialog();render();}
+    } else storeReading(room,step,{open:true,reason},edit || prior?.open?prior:undefined);
+  };
+}
+function keepVisible() {
+  const reading=$('reading'), primary=$('saveValue');
+  if (!reading || document.activeElement!==reading || !primary) return;
+  const viewport=window.visualViewport;
+  const end=(viewport?.height || innerHeight)+(viewport?.offsetTop || 0)-12;
+  const over=primary.getBoundingClientRect().bottom-end;
+  if (over>0) scrollBy(0,over);
+}
+const viewportHeight=()=>window.visualViewport?.height || innerHeight;
+let expandedHeight=viewportHeight();
+function viewportChanged() {
+  const focused=document.activeElement===$('reading') && !!$('reading');
+  if (!focused) expandedHeight=viewportHeight();
+  document.body.classList.toggle('keyboard',focused && expandedHeight-viewportHeight()>100);
+  if (focused) requestAnimationFrame(keepVisible);
+}
+window.visualViewport?.addEventListener('resize',viewportChanged);
+window.addEventListener('resize',viewportChanged);
+
+function renderCheck(room) {
+  if (!room) {move('rooms');return;}
+  const steps=allSteps(room);
+  const missing=steps.filter(step=>!step.optional && !step.key.startsWith('p') && (!isDone(room,step)||valueFor(room,step.key)?.open));
+  const rows=data.values.filter(row=>row.room===room.id);
+  const loose=rows.filter(row=>row.step.startsWith('parts-open') || !steps.some(step=>step.key===row.step));
+  const wallHtml=Array.from({length:room.corners},(_,i)=>{
+    const wall=i+1;
+    const listed=steps.filter(step=>step.wall===wall && step.key!=='p'+wall);
+    const heading= '<h3>Wand '+wall+' · ab Ecke '+wall+'</h3>';
+    return heading+'<div class="stack">'+listed.map(step=>reviewStep(room,step)).join('')+
+      loose.filter(row=>row.wall===wall).map(row=>reviewRow(row)).join('')+'</div>';
+  }).join('');
+  const count=missing.length+loose.filter(row=>row.open).length;
+  screen().innerHTML=heading('Rundgang prüfen',context(room))+
+    '<div class="actions">'+button('Skizze','sketchOpen')+'</div>'+
+    (count?'<details><summary class="open">'+count+' '+(count===1?'Stelle offen':'Stellen offen')+'</summary><div class="stack">'+
+      missing.map(step=>reviewStep(room,step)).join('')+loose.filter(row=>row.open).map(row=>reviewRow(row)).join('')+'</div></details>':'<p>✓ Alle vorgesehenen Schritte geprüft.</p>')+
+    wallHtml+'<h3>Diagonalen und weitere Maße</h3><div class="stack">'+
+    steps.filter(step=>!step.wall).map(step=>reviewStep(room,step)).join('')+
+    loose.filter(row=>!row.wall).map(row=>reviewRow(row)).join('')+'</div>'+geometry(room)+nav({check:false});
+}
+function geometry(room) {
+  if (room.corners!==4) return '';
+  const get=key=>valueFor(room,key)?.value;
+  const comparisons=[['Wand 1 zu 3',get('w1'),get('w3')],['Wand 2 zu 4',get('w2'),get('w4')],
+    ['Diagonale 1 zur rechtwinkligen Erwartung',get('d1-3'),Math.hypot(get('w1'),get('w2'))],
+    ['Diagonale 2 zur rechtwinkligen Erwartung',get('d2-4'),Math.hypot(get('w2'),get('w3'))],
+    ['Diagonale 1 zu 2',get('d1-3'),get('d2-4')]];
+  const rows=comparisons.filter(([,a,b])=>Number.isFinite(a)&&Number.isFinite(b));
+  return rows.length?'<details><summary>Geometrie prüfen</summary><ul>'+rows.map(([name,a,b])=>
+    '<li>'+html(name)+' · '+Math.round((a-b)*1000)+' mm Unterschied</li>').join('')+'</ul></details>':'';
+}
+function reviewStep(room,step) {
+  const row=valueFor(room,step.key);
+  const choice=step.options && step.options.find(([id])=>step.part.opts[step.local]===id)?.[1];
+  if (row && !step.options) return reviewRow(row,step.title);
+  const text=(step.part ? partName(step.part)+' · ':'')+step.title;
+  return button(text+' · '+(choice || (row?.open?'? Offen'+(row.reason?' · '+row.reason:''):step.optional?'optional':'? Offen')),
+    'editStep',step.key,choice||step.optional&&!row?'':'open');
+}
+function reviewRow(row,title=row.label) {
+  if (row.step.startsWith('parts-open')) return '<p class="open">'+html(title+' · ? Offen'+(row.reason?' · '+row.reason:''))+'</p>';
+  return button(title+' · '+displayValue(row)+(row.reason?' · '+row.reason:''),'edit',
+    JSON.stringify([row.room,row.id]),row.open?'open':'');
+}
+function startEdit(key, id, returnTo) {
+  draftStep='';
+  edit={step:key,id,returning:returnTo};
+  view='work';
+  render(true);
+}
+function notesDialog(id, sketchStep) {
+  const note=data.notes.find(x=>x.id===id);
+  const room=currentRoom();
+  const step=sketchStep || (view==='work'?currentStep():null);
+  const info=note?.context || [context(room),step?.wall?'Wand '+step.wall:'',partName(step?.part),step?.title].filter(Boolean).join(' · ') || 'Messseite';
+  const kinds=['Zum Aufmaß','Zur Bedienung'];
+  openDialog(note?'Anmerkung ändern':'Anmerkung','<p class="hint">'+html(info)+'</p><form id="noteForm">'+
+    '<fieldset><legend>Kategorie</legend><div class="actions">'+kinds.map(kind=>
+      '<button type="button" class="kind" data-kind="'+kind+'" aria-pressed="'+(note?.category===kind)+'">'+kind+'</button>').join('')+
+    '</div></fieldset><label for="noteText">Anmerkung</label><textarea rows="4" id="noteText" required>'+html(note?.text)+'</textarea>'+
+    mainButton('Anmerkung speichern','saveNote','submit')+button('Abbrechen','close')+'</form>');
+  let category=note?.category;
+  for (const control of $('noteForm').querySelectorAll('.kind')) control.onclick=()=>{
+    category=control.dataset.kind;
+    for (const peer of $('noteForm').querySelectorAll('.kind')) peer.setAttribute('aria-pressed',String(peer===control));
+  };
+  $('noteForm').onsubmit=event=>{
+    event.preventDefault();
+    const text=$('noteText').value.trim();
+    if (!category || !text) {showError('Bitte Kategorie und Anmerkung eingeben.');return;}
+    const updated={id:note?.id||uid(),time:utc(),device,version:'v10.1',context:info,category,text,status:'lokal',
+      room:note?.room||room?.id||'',wall:note?.wall||step?.wall||'',part:note?.part||step?.part?.id||'',step:note?.step||step?.key||''};
+    if (transact(next=>{
+      const index=next.notes.findIndex(x=>x.id===updated.id);
+      if (index<0) next.notes.push(updated);else next.notes[index]=updated;
+      next.receipt={text:'✓ Anmerkung auf diesem '+device+' gespeichert'};
+    })) {closeDialog();if (view==='sketch') render();else updateReceipt();renderExportIfOpen();}
+  };
+}
+function updateReceipt() {
+  $('receipt').textContent=data.receipt?.text || '';
+}
+function renderExportIfOpen() {if (view==='export') render();}
+function renderMore(room) {
+  screen().innerHTML=heading('Mehr')+'<div class="actions">'+button(connected?'Laser trennen':'Laser verbinden','bluetooth')+
+    (room?button('Raumangaben ändern','roomInfo')+button('Freies Maß','free')+button('Messwert löschen','deletions'):'')+
+    button('v9-Werkzeuge öffnen','legacy')+'</div>'+
+    '<details><summary>Laserdiagnose</summary><p class="hint" id="hinweis" hidden>Bluetooth ist hier nicht verfügbar. Auf iPhone und iPad Bluefy verwenden.</p><div class="actions">'+
+    button('Messung auslösen','trigger')+button('AutoSync einschalten','autosync')+'</div><label for="hex">Bosch-Servicebefehl (Hex)</label>'+
+    '<input id="hex"><div class="actions">'+button('Befehl senden','hex')+'</div><pre id="log">'+html(logLines.join('\n'))+'</pre></details>'+nav();
+}
+function loadLegacy() {
+  openDialog('v9-Werkzeuge','<p>Die v9-Werkzeuge verwenden ihren Originalspeicher. Neue oder geänderte v9-Werte werden beim Schließen übernommen.</p>'+
+    '<iframe title="Messseite v9" src="index_v9.html" allow="bluetooth"></iframe>'+button('Zurück zu v10.1','closeLegacy'));
+  $('dialog').dataset.legacy='1';
+}
+function syncLegacy() {
+  if (!$('dialog').dataset.legacy) return;
+  delete $('dialog').dataset.legacy;
+  $('dialog').replaceChildren();
+  try {migrateLegacy();render();} catch {showError('Übernahme aus v9 fehlgeschlagen.');}
+}
+function deletionList(room) {
+  const values=data.values.filter(row=>row.room===room.id);
+  openDialog('Messwert löschen','<div class="stack">'+values.map(row=>button(row.label+' · '+row.art+' · '+displayValue(row),'deletePrompt',row.id)).join('')+
+    '</div>'+button('Schließen','close'));
+}
+function deletePrompt(room,id) {
+  const row=data.values.find(x=>x.id===id && x.room===room.id);
+  if (!row) return;
+  openDialog('Diesen Eintrag löschen?','<p>'+html(context(room)+' · '+row.label+' · '+row.art+' · '+displayValue(row))+'</p>'+
+    '<div class="actions">'+button('Eintrag löschen','deleteExact',id,'open')+button('Abbrechen','close')+'</div>');
+}
+function extraDialog(room,id) {
+  const part=room.parts.find(x=>x.id===id);
+  const fields=partSteps(room,part,true);
+  openDialog('Weitere Angaben · '+partName(part),'<div class="stack">'+fields.map(field=>button(field.title,'optional',field.key)).join('')+'</div>'+button('Schließen','close'));
+}
+document.addEventListener('click',event=>{
+  const control=event.target.closest('button[data-action]');
+  if (!control?.isConnected) return;
+  const {action,arg}=control.dataset;
+  const room=currentRoom();
+  if (action==='view') move(arg);
+  if (action==='pick') pickRoom(arg);
+  if (action==='wall') setPosition('h'+arg);
+  if (action==='goto') setPosition(arg);
+  if (action==='add') addPart(arg);
+  if (action==='choose') {
+    if (edit?.returning==='sketch') {
+      for (const peer of screen().querySelectorAll('[data-action="choose"]')) peer.setAttribute('aria-pressed',String(peer===control));
+      $('saveChoice').dataset.arg=arg;
+      $('saveChoice').disabled=false;
+    } else choose(arg);
+  }
+  if (action==='saveSketchChoice') choose(arg);
+  if (action==='sketchOpen') openRoomSketch();
+  if (action==='sketchClose' || action==='sketchResume') resumeSketchOrigin(action==='sketchResume');
+  if (action==='sketchPick') selectSketch(room,arg);
+  if (action==='sketchEdit') startEdit(arg,valueFor(room,arg)?.id,'sketch');
+  if (action==='sketchNote') notesDialog(null,findStep(room,arg));
+  if (action==='open') promptOpen(room,currentStep());
+  if (action==='openParts') promptOpen(room,{key:'parts-open'+arg,title:'Bauteile an Wand '+arg,wall:Number(arg)});
+  if (action==='extra') extraDialog(room,arg);
+  if (action==='close' || action==='closeLegacy') closeDialog();
+  if (action==='cancelEdit') move(edit?.returning || 'work');
+  if (action==='editStep' || action==='optional') {
+    closeDialog();
+    startEdit(arg,valueFor(room,arg)?.id,action==='optional'?'work':'check');
+  }
+  if (action==='edit') {
+    const [roomId,id]=JSON.parse(arg);
+    const row=data.values.find(x=>x.room===roomId && x.id===id);
+    if (!row) return;
+    if (roomId!==room?.id && !transact(next=>{next.room=roomId;})) return;
+    startEdit(row.step,id,view);
+  }
+  if (action==='roomInfo') {
+    openDialog('Raumangaben ändern',roomForm(room)+button('Abbrechen','close'));
+    bindRoomForm(room,()=>{closeDialog();render();});
+  }
+  if (action==='free') {
+    openDialog('Freies Maß','<form id="freeForm"><label for="freeName">Bezeichnung</label><input id="freeName" required>'+
+      mainButton('Maß aufnehmen','freeSave','submit')+button('Abbrechen','close')+'</form>');
+    $('freeForm').onsubmit=e=>{
+      e.preventDefault();
+      const name=$('freeName').value.trim();
+      if (!name) return;
+      if (transact(next=>{
+        const target=next.rooms.find(x=>x.id===room.id);
+        if (!target.free.includes(name)) target.free.push(name);
+        target.position='frei:'+name;
+      })) {closeDialog();move('work');}
+    };
+  }
+  if (action==='deletions') deletionList(room);
+  if (action==='deletePrompt') deletePrompt(room,arg);
+  if (action==='deleteExact' && transact(next=>{
+    next.values=next.values.filter(x=>x.room!==room.id||x.id!==arg);
+    next.receipt={text:'Messwert gelöscht'};
+  })) {closeDialog();render();}
+  if (action==='legacy') loadLegacy();
+  if (action==='bluetooth') connected?trennen():verbinden();
+  if (action==='trigger') senden(AUSL,'Messung auslösen');
+  if (action==='autosync') senden(AN,'AutoSync einschalten');
+  if (action==='hex') {
+    const raw=$('hex').value.replace(/\s/g,'');
+    if (!/^(?:[a-f\d]{2})+$/i.test(raw)) showError('Bitte vollständige Hex-Bytes eingeben.');
+    else senden(Uint8Array.from(raw.match(/../g),byte=>parseInt(byte,16)),'Servicebefehl');
+  }
+  if (action==='noteEdit') notesDialog(arg);
+  if (action==='download') download(arg);
+  if (action==='import') $('importFiles').click();
+  if (action==='confirmDropbox') confirmDropbox();
+});
+$('note').onclick=()=>notesDialog();
+$('roomSketch').onclick=()=>view==='sketch'?resumeSketchOrigin():openRoomSketch();
+$('dialog').addEventListener('close',syncLegacy);
+
+const oldHeaders='mass_id;raum;massart;bezeichnung;wert_m;wert_mm;quelle;messmittel;genauigkeit_mm;zeit_utc;rohwert_m;eckkorrektur_mm;oeffnung;art;oeffnet;band;abschliessbar;seitenteil;oberlicht'.split(';');
+const extraHeaders='raum_id;geschoss;ecke_nr;wand_nr;bezugsecke;abstand_ecke_m;oeffnungsbreite_m;bruestung_m;sturz_m;durchgangshoehe_m;wandstaerke_m;fuehrt_zu_raum;tuer_paar_id;gehfluegel;oeffnet_relativ;oberlicht;unterlicht;schieberichtung;schiebe_lage;status_offen;offen_grund;geraet;export_id;schritt_id;raum_eingang;raum_ecken;bauteil_id;bauteil_angaben'.split(';');
+const changeHeaders=['geaendert_utc','vorher_m'];
+const noteHeaders='id;export_id;zeit_utc;geraet;seitenversion;kontext;kategorie;text;status;raum_id;wand_nr;bauteil_id;schritt_id'.split(';');
+const csvField = value => {
+  const string=String(value ?? '');
+  return /[,;"\r\n]/.test(string)?'"'+string.replace(/"/g,'""')+'"':string;
+};
+const csvText = (headers, rows) => [headers,...rows].map(row=>row.map(csvField).join(';')).join('\r\n');
+function legacyColumns(part) {
+  if (!part || part.type==='heat') return Array(7).fill('');
+  const o=part.opts;
+  const config=({'Fest':'fest','1 Flügel':'1fluegel','2 Flügel':'2fluegel','Schiebetür':'schiebe',
+    'Nur Zarge':'zarge','Wandöffnung':'wandöffnung','Drehtür':(o.leaves==='2'?'2fluegel':'1fluegel')})[o.art] || part.legacy?.art || '';
+  const upper=o.upper && o.upper!=='kein';
+  const art=config+(upper && /^\dfluegel$/.test(config)?'_oberlicht':'');
+  return [part.type==='window'?'fenster':'tuer',art,
+    o.opening1==='zu mir'?'innen':o.opening1==='von mir weg'?'aussen':'',o.band1||'',o.locked||'',
+    o.sidelight==='ja'?'ja':'nein',upper?'ja':'nein'];
+}
+function csvRow(row,room,part,exportId) {
+  const o=part?.opts || {};
+  const count=row.art==='Stufen Anzahl', laser=row.source==='laser', hasValue=row.value!=null;
+  const label=part && row.art!=='Öffnungsart Freitext'?partLabel(part):row.label;
+  const headings=[row.id,room.name,row.art,label,hasValue?(count?row.value:fmt(row.value)):'',
+    hasValue&&!count?Math.round(row.value*1000):'',row.source,hasValue?(laser?'Bosch GLM 50 C':'Hand'):'',
+    laser?'1,5':'',row.time,hasValue&&!count?fmt(row.raw ?? row.value):'',hasValue?String(row.correction||0).replace('.',','):'',
+    ...legacyColumns(part)];
+  const get=key=>{
+    const item=part && valueFor(room,part.id+':'+key);
+    return item?.value!=null?fmt(item.value):'';
+  };
+  const wall=part?.wall || row.wall || '';
+  const opening=[o.opening1,o.opening2,o.opening3,o.opening4].filter(Boolean).join(' / ');
+  const knownRoom=data.rooms.find(x=>x.id===o.to);
+  const component=part?JSON.stringify({type:part.type,number:part.number,opts:o,counterpart:part.counterpart,
+    updated:part.updated,choiceEdits:part.choiceEdits}):'';
+  return [...headings,room.id,room.floor,row.step?.match(/^h(\d+)$/)?.[1],wall,wall,get('distance'),get('width'),
+    get('sill'),get('lintel'),get('passage'),get('thickness'),knownRoom?context(knownRoom):o.to,part?.pair,o.access,opening,o.upper,o.lower,
+    o.direction,[o.slide,o.slideSide].filter(Boolean).join(' / '),row.open?'offen':'',row.reason,row.device || device,exportId,
+    row.step,room.entry,room.corners,part?.id,component,row.changedAt,
+    row.previousValue!=null&&!count?fmt(row.previousValue):''];
+}
+function measurementCSV(exportId) {
+  const rows=[];
+  for (const room of data.rooms) {
+    for (const row of data.values.filter(x=>x.room===room.id)) {
+      rows.push(csvRow(row,room,room.parts.find(p=>p.id===row.part),exportId));
+    }
+    for (const part of room.parts) {
+      const measured=data.values.some(x=>x.room===room.id && x.part===part.id);
+      if (measured && !part.opts.text) continue;
+      const label=partLabel(part)+(part.opts.text?' – '+part.opts.text:'');
+      rows.push(csvRow({id:part.id+':meta',step:'',art:part.opts.text?'Öffnungsart Freitext':'Öffnung',label,
+        time:part.legacy?.geaendert || ''},room,part,exportId));
+    }
+    if (!room.parts.length && !data.values.some(x=>x.room===room.id)) {
+      rows.push(csvRow({id:room.id+':meta',step:'',art:'Raum',label:context(room)},room,null,exportId));
+    }
+  }
+  return csvText([...oldHeaders,...extraHeaders,...changeHeaders],rows);
+}
+function notesCSV(exportId) {
+  return csvText(noteHeaders,data.notes.map(n=>[n.id,exportId,n.time,n.device,n.version,n.context,n.category,n.text,n.status,n.room,n.wall,n.part,n.step]));
+}
+function parseCSV(input) {
+  const text=input.replace(/^\uFEFF/,'');
+  const rows=[];
+  let row=[],value='',quoted=false,closed=false;
+  for (let i=0;i<text.length;i++) {
+    const ch=text[i];
+    if (quoted) {
+      if (ch==='"') {
+        if (text[i+1]==='"') {value+='"';i++;}
+        else {quoted=false;closed=true;}
+      } else value+=ch;
+    } else if (ch==='"' && !value && !closed) quoted=true;
+    else if (ch===';' || ch==='\n' || ch==='\r') {
+      row.push(value);value='';closed=false;
+      if (ch!==';') {
+        if (ch==='\r' && text[i+1]==='\n') i++;
+        rows.push(row);row=[];
+      }
+    } else {
+      if (closed || ch==='"') throw Error('Ungültiges Anführungszeichen in der CSV.');
+      value+=ch;
+    }
+  }
+  if (quoted) throw Error('Ein CSV-Feld ist nicht abgeschlossen.');
+  if (row.length||value||closed) rows.push([...row,value]);
+  return rows.filter(r=>r.some(Boolean));
+}
+function numeric(raw) {
+  if (!raw) return undefined;
+  const result=Number(raw.replace(',','.'));
+  if (!Number.isFinite(result)) throw Error('Ungültiger Zahlenwert in der CSV.');
+  return result;
+}
+function importedRoom(next, id, name, floor, entry, corners) {
+  let room=next.rooms.find(x=>x.id===id) || (!id?next.rooms.find(x=>x.name===name):null);
+  if (!room) {
+    room=createRoom(name,floor,entry,corners,id||'v9-raum:'+name);
+    next.rooms.push(room);
+  }
+  return room;
+}
+function importedPart(room,get,wall,label) {
+  const id=get('bauteil_id');
+  if (id) {
+    const meta=JSON.parse(get('bauteil_angaben') || '{}');
+    if (!Object.hasOwn(typeName,meta.type) || !Number.isInteger(meta.number) || meta.number<1 || !wall) throw Error('Ungültiges CSV-Bauteil.');
+    const allowed=['art','leaves','upper','lower','band1','band2','band3','band4','opening1','opening2','opening3','opening4',
+      'locked','sidelight','text','to','pair','access','direction','slide','slideSide'];
+    const opts=Object.fromEntries(allowed.filter(k=>typeof meta.opts?.[k]==='string').map(k=>[k,meta.opts[k]]));
+    const updated=typeof meta.updated==='string'?meta.updated:'';
+    const choiceEdits=Object.fromEntries(allowed.filter(key=>typeof meta.choiceEdits?.[key]?.previous==='string' &&
+      typeof meta.choiceEdits[key].changedAt==='string').map(key=>[key,meta.choiceEdits[key]]));
+    const replacement={id,type:meta.type,wall,number:meta.number,opts,choiceEdits,pair:get('tuer_paar_id'),
+      counterpart:String(meta.counterpart||''),updated};
+    const part=room.parts.find(x=>x.id===id);
+    if (!part) room.parts.push(replacement);
+    else if (Date.parse(updated)>(Date.parse(part.updated)||0)) Object.assign(part,replacement);
+    return part||replacement;
+  }
+  const match=label.match(/^(Fenster|Tür|Heizkörper) (\d+) \(Wand (\d+)\)/);
+  if (!match) return null;
+  const legacy={typ:match[1],nr:Number(match[2]),wand:Number(match[3]),art:get('art'),
+    band:get('band'),oeffnet:get('oeffnet'),abschliessbar:get('abschliessbar'),seitenteil:get('seitenteil')};
+  const legacyId=room.id+':'+legacy.typ+':'+legacy.nr+':'+legacy.wand;
+  let part=room.parts.find(x=>x.id===legacyId);
+  if (!part) {
+    part={id:legacyId,type:v9Type[legacy.typ],wall:legacy.wand,number:legacy.nr,opts:legacyOptions(legacy)};
+    room.parts.push(part);
+  }
+  if (get('massart')==='Öffnungsart Freitext') part.opts.text=label.split(' – ').slice(1).join(' – ');
+  room.corners=Math.max(room.corners,legacy.wand);
+  return part;
+}
+function mergeCSV(next,input) {
+  const [headers,...rows]=parseCSV(input);
+  if (!headers?.length) throw Error('Die CSV ist leer.');
+  const notes=headers[0]==='id' && noteHeaders.slice(0,9).every((key,index)=>headers[index]===key);
+  const measure=oldHeaders.slice(0,10).every((key,index)=>headers[index]===key);
+  if (!notes && !measure) throw Error('Unbekannter CSV-Kopf.');
+  const columns=new Map(headers.map((key,index)=>[key,index]));
+  let added=0, updated=0;
+  for (const row of rows) {
+    if (row.length!==headers.length) throw Error('Eine CSV-Zeile hat eine abweichende Spaltenzahl.');
+    const get=key=>row[columns.get(key)] || '';
+    if (!row[0]) throw Error('Eine CSV-Zeile hat keine ID.');
+    if (notes) {
+      const note={id:row[0],time:get('zeit_utc'),device:get('geraet'),version:get('seitenversion'),context:get('kontext'),
+        category:get('kategorie'),text:get('text'),status:get('status'),room:get('raum_id'),wall:get('wand_nr'),
+        part:get('bauteil_id'),step:get('schritt_id')};
+      const index=next.notes.findIndex(x=>x.id===note.id);
+      if (index<0) {next.notes.push(note);added++;}
+      else if (Date.parse(note.time)>Date.parse(next.notes[index].time)) {next.notes[index]=note;updated++;}
+      continue;
+    }
+    if (!get('raum')) throw Error('Eine Messzeile hat keinen Raum.');
+    const label=get('bezeichnung'), art=get('massart');
+    const wall=Number(get('wand_nr') || label.match(/^(?:Wand|Ecke) (\d+)/)?.[1] || 0);
+    const corners=Number(get('raum_ecken') || Math.max(4,wall));
+    if (!Number.isInteger(corners)||corners<3||corners>40||!Number.isInteger(wall)||wall<0||wall>40) throw Error('Ungültige Eckenzahl.');
+    const room=importedRoom(next,get('raum_id'),get('raum'),get('geschoss'),get('raum_eingang'),corners);
+    room.corners=Math.max(room.corners,wall);
+    const part=importedPart(room,get,wall,label);
+    if (['Raum','Öffnung','Öffnungsart Freitext'].includes(art) && !get('wert_m') && !get('status_offen')) continue;
+    const step=get('schritt_id') || legacyStep(art,label,part) || 'legacy:'+row[0];
+    const value=numeric(get('wert_m'));
+    const open=get('status_offen')==='offen';
+    if (value==null && !open) continue;
+    const item={id:row[0],room:room.id,step,wall,part:part?.id,art,label,time:get('zeit_utc'),device:get('geraet'),
+      changedAt:get('geaendert_utc') || undefined,previousValue:numeric(get('vorher_m')),
+      value,raw:numeric(get('rohwert_m')),correction:numeric(get('eckkorrektur_mm'))||0,source:get('quelle'),open,reason:get('offen_grund')};
+    const index=next.values.findIndex(x=>x.id===item.id && x.room===item.room);
+    if (index<0) {next.values.push(item);added++;}
+    else if (Date.parse(item.time)>Date.parse(next.values[index].time)) {next.values[index]=item;updated++;}
+  }
+  if (!next.room) next.room=next.rooms[0]?.id || null;
+  return {added,updated};
+}
+async function loadFiles(fileList) {
+  try {
+    const texts=await Promise.all([...fileList].map(file=>file.text()));
+    const next=copy(data);
+    let count=0, changed=0;
+    for (const content of texts) {
+      const {added,updated}=mergeCSV(next,content);
+      count+=added; changed+=updated;
+    }
+    if (transact(state=>Object.assign(state,next,{receipt:{text:'✓ CSV geladen · '+count+' neu · '+changed+' aktualisiert'}}))) render();
+  } catch (error) {
+    showError('CSV konnte nicht geladen werden. '+error.message);
+  }
+}
+let exportBundle=null;
+function exportFiles() {
+  const id='aufmass_'+utc().replace(/[.:]/g,'-')+'_'+uid().slice(0,8);
+  const file=(suffix,content)=>new File(['\uFEFF'+content],id+suffix+'.csv',{type:'text/csv'});
+  return {id,files:[file('_messung',measurementCSV(id)),file('_anmerkungen',notesCSV(id))],notes:data.notes.map(n=>[n.id,n.time]),received:[]};
+}
+let exportContent;
+function currentBundle() {
+  const content=JSON.stringify([data.rooms,data.values,data.notes]);
+  if (!exportBundle || content!==exportContent) {
+    exportContent=content;
+    exportBundle=exportFiles();
+  }
+  return exportBundle;
+}
+function registerExport(bundle) {
+  if (data.exported?.id===bundle.id) return;
+  if (transact(next=>{
+    next.exported={id:bundle.id,time:utc(),notes:bundle.notes,confirmed:false};
+    next.receipt={text:'✓ CSV bereitgestellt'};
+  })) renderExportIfOpen();
+}
+async function share() {
+  const bundle=currentBundle();
+  if (!navigator.share || !navigator.canShare?.({files:bundle.files})) {
+    $('exportFallback').hidden=false;
+    showError('Dateien einzeln herunterladen und in Dropbox ablegen.');
+    return;
+  }
+  try {
+    await navigator.share({files:bundle.files,title:'Aufmaß und Anmerkungen'});
+    registerExport(bundle);
+  } catch (error) {
+    $('exportFallback').hidden=false;
+    showError(error.name==='AbortError'?'Teilen abgebrochen. Die Daten bleiben gespeichert.':'Teilen fehlgeschlagen. Beide Dateien können einzeln geladen werden.');
+  }
+}
+function download(index) {
+  const bundle=currentBundle();
+  const file=bundle.files[Number(index)];
+  const url=URL.createObjectURL(file);
+  const link=document.createElement('a');
+  link.href=url;link.download=file.name;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  if (!bundle.received.includes(index)) bundle.received.push(index);
+  if (bundle.received.length===2) registerExport(bundle);
+}
+function confirmDropbox() {
+  const exported=data.exported;
+  if (!exported) return;
+  if (transact(next=>{
+    next.exported.confirmed=true;
+    for (const note of next.notes) if (exported.notes.some(([id,time])=>id===note.id && time===note.time)) note.status='übernommen';
+    next.receipt={text:'✓ Ablage in Dropbox bestätigt'};
+  })) renderExportIfOpen();
+}
+const dateLabel = utcString => utcString ? new Date(utcString).toLocaleString('de-DE') : '–';
+function renderExport(room) {
+  const openCount=data.values.filter(row=>row.open).length;
+  const valueCount=data.values.filter(row=>row.value!=null).length;
+  screen().innerHTML=heading('Export',context(room))+
+    '<p>'+data.rooms.length+' Räume · '+valueCount+' Messwerte · '+openCount+' markiert offen · '+data.notes.length+' Anmerkungen</p>'+
+    '<p class="hint">Letzte lokale Speicherung · '+html(dateLabel(data.saved))+'<br>Letzter Export · '+html(dateLabel(data.exported?.time))+
+    (data.exported?.confirmed?'<br>✓ In Dropbox abgelegt':'')+'</p>'+
+    mainButton('CSV teilen','shareFiles')+
+    '<details id="exportFallback"><summary>CSV-Dateien herunterladen</summary><div class="actions">'+
+      button('Messwerte herunterladen','download','0')+button('Anmerkungen herunterladen','download','1')+'</div></details>'+
+    '<div class="actions">'+button('CSV laden','import')+
+    (data.exported&&!data.exported.confirmed?button('In Dropbox abgelegt','confirmDropbox'):'')+'</div>'+
+    '<input type="file" id="importFiles" accept=".csv,text/csv" multiple hidden>'+
+    (data.notes.length?'<h2>Anmerkungen</h2><div class="stack">'+data.notes.map(note=>
+      button(note.category+' · '+note.text,'noteEdit',note.id)).join('')+'</div>':'')+nav();
+  $('importFiles').onchange=event=>loadFiles(event.currentTarget.files);
+  $('shareFiles').onclick=share;
+}
+
+let sketchOrigin = null;
+let sketchSelection = null;
+
+function openRoomSketch() {
+  if (!currentRoom() || view === 'sketch') return;
+  const field = view === 'work' && $('reading');
+  sketchOrigin = {view, edit, draft:field ? {value:field.value, source, laser, unusual,
+    laserHidden:$('takeLaser').hidden, laserText:$('takeLaser').textContent,
+    saveText:$('saveValue').textContent, error:$('fieldError').textContent} : null};
+  sketchSelection = null;
+  move('sketch');
+}
+
+function resumeSketchOrigin(work = false) {
+  const origin = sketchOrigin;
+  sketchOrigin = null;
+  const target = work ? (currentRoom().position === 'check' ? 'check' : 'work') : origin?.view || 'work';
+  edit = origin?.view === target ? origin.edit : null;
+  const draft = origin?.view === target && origin.draft;
+  view = target;
+  render(true);
+  if (draft && $('reading')) {
+    $('reading').value = draft.value;
+    ({source, laser, unusual} = draft);
+    $('source').textContent = source === 'laser' ? 'Quelle · Laser' : 'Quelle · Hand';
+    $('takeLaser').hidden = draft.laserHidden;
+    $('takeLaser').textContent = draft.laserText;
+    $('saveValue').textContent = draft.saveText;
+    $('fieldError').textContent = draft.error;
+  }
+}
+
+const sketchValue = row => row?.value == null ? 'offen' : displayValue(row);
+const partColor = part => part.type === 'heat' ? 'heat' : part.type === 'passage' ? 'open' : 'component';
+const partSymbol = {window:'▣',door:'▯',heat:'▤',passage:'□'};
+const partMark = {window:'F',door:'T',heat:'H',passage:'Ö'};
+const sketchItem = (label, type, id, cls = '') => button(label,'sketchPick',type+'|'+id,cls);
+const padLabel = (label, x, y, cls = '') => '<text x="'+x+'" y="'+y+'" class="'+cls+'">'+html(label)+'</text>';
+const line = (a,b,cls) => '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" class="'+cls+'"/>';
+const circle = (p,r,cls) => '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" class="'+cls+'"/>';
+const between = (a,b,f) => a.map((v,i)=>v+(b[i]-v)*f);
+const radial = (p,f) => between([200,172],p,f);
+
+function sketchTarget(type,id,label,content) {
+  return '<g role="button" tabindex="0" data-sketch="'+html(type+'|'+id)+'" aria-label="'+html(label)+'"><title>'+
+    html(label)+'</title>'+content+'</g>';
+}
+
+function roomDiagram(room) {
+  const n=room.corners, compact=n>8;
+  const points=Array.from({length:n},(_,i)=>{
+    const angle=Math.PI*1.5-Math.PI/n+2*Math.PI*i/n;
+    return [200+114*Math.cos(angle),172+100*Math.sin(angle)];
+  });
+  const labels=[], corners=[], parts=[];
+  const walls=points.map((a,i)=>{
+    const wall=i+1, b=points[wall%n], middle=between(a,b,.5);
+    const length=valueFor(room,'w'+wall), height=valueFor(room,'h'+wall);
+    const [wx,wy]=radial(middle,1.24), [cx,cy]=radial(a,1.42);
+    const wallValue='Wand '+wall+' · '+sketchValue(length);
+    const cornerValue='Ecke '+wall+' · '+sketchValue(height);
+    const [lx,ly]=radial(a,1.16);
+    labels.push(padLabel((compact?'W':'Wand ')+wall,wx,wy),padLabel(compact?'E'+wall:'Ecke '+wall,cx,cy));
+    if (!compact) labels.push(padLabel(sketchValue(length),wx,wy+13,length?.value==null?'open':''),
+      padLabel(sketchValue(height),cx,cy+13,height?.value==null?'open':''));
+    corners.push(sketchTarget('step','h'+wall,cornerValue,circle(a,5,'corner')+
+      circle(a,1,'hitDot')+circle([lx,ly],1,'hitDot')+circle([cx,cy],1,'hitDot')));
+    const onWall=room.parts.filter(part=>part.wall===wall);
+    onWall.forEach((part,index)=>{
+      const offset=valueFor(room,part.id+':distance')?.value;
+      const width=valueFor(room,part.id+(part.type==='heat'?':heatLength':':width'))?.value;
+      const fraction=length?.value && offset!=null ? Math.max(.18,Math.min(.82,(offset+(width||0)/2)/length.value))
+        : (index+1)/(onWall.length+1);
+      const p=radial(between(a,b,fraction),.79);
+      parts.push(sketchTarget('part',part.id,partName(part)+' · Wand '+wall,
+        circle(p,10,'partDot '+partColor(part))+circle(p,1,'hitDot')+
+        padLabel(partMark[part.type]+part.number,p[0],p[1]+4,'partLabel '+partColor(part))));
+    });
+    const hit=between(a,b,.5);
+    return sketchTarget('wall',wall,wallValue,line(a,b,'wall '+(length?.value==null?'pending':''))+
+      line(a,b,'hitLine')+circle(hit,1,'hitDot')+circle([wx,wy],1,'hitDot'));
+  });
+  const diagonalsHtml=diagonals(room).map((step,i)=>{
+    const [from,to]=step.key.slice(1).split('-').map(Number);
+    const a=points[from-1], b=points[to-1], [x,y]=between(a,b,from===1?.4:.37);
+    const value=sketchValue(valueFor(room,step.key));
+    return sketchTarget('step',step.key,step.title+' · '+value,line(a,b,'diagonal')+
+      line(between(a,b,.24),between(a,b,.76),'hitLine')+padLabel(compact?'D'+(i+1):value,x,y-5,'diagonalText'));
+  });
+  const entry=between(points[0],points[1],.5);
+  const entrance=padLabel('Eingang',entry[0],entry[1]-9,'entrance');
+  return '<svg class="roomDiagram" viewBox="0 0 400 344" aria-label="Raumskizze mit Ecken im Uhrzeigersinn">'+
+    diagonalsHtml.join('')+walls.join('')+corners.join('')+parts.join('')+'<g aria-hidden="true" class="diagramLabels">'+
+    labels.join('')+entrance+'</g></svg>';
+}
+
+function selectSketch(room, value) {
+  sketchSelection = value;
+  renderSketchDetail(room);
+  $('sketchDetailTitle').focus({preventScroll:true});
+  $('sketchDetailTitle').scrollIntoView({block:'nearest'});
+}
+
+function sketchPartFields(room, part) {
+  const regular=[...partSteps(room,part),...partSteps(room,part,true)];
+  const extra=data.values.filter(row=>row.room===room.id && row.part===part.id &&
+    !regular.some(step=>step.key===row.step));
+  return regular.map(step=>sketchField(room,step)).join('')+
+    extra.map(row=>sketchField(room,findStep(room,row.step))).join('');
+}
+
+function sketchField(room,step) {
+  if (!step) return '';
+  const row=valueFor(room,step.key);
+  const opts=step.part?.opts;
+  const selected=step.options?.find(([key])=>key===opts?.[step.local])?.[1] || opts?.[step.local];
+  return button(step.title+' · '+(selected || sketchValue(row))+(row?.reason?' · '+row.reason:''),
+    'sketchEdit',step.key,!selected && row?.value==null?'open':'');
+}
+
+function renderSketchDetail(room) {
+  const detail=$('sketchDetail');
+  detail.hidden=!sketchSelection;
+  if (!sketchSelection) return;
+  const [type,id]=sketchSelection.split(/\|(.*)/s);
+  let title='', fields='';
+  if (type==='wall') {
+    title='Wand '+id;
+    const length=wallSteps(room,Number(id))[1];
+    const extra=data.values.filter(row=>row.room===room.id && row.wall===Number(id) && !row.part &&
+      /^(Wandart|Wandstärke)/i.test(row.art));
+    fields=sketchField(room,{...length,title:'Wandlänge'})+extra.map(row=>sketchField(room,findStep(room,row.step))).join('')+
+      room.parts.filter(part=>part.wall===Number(id)).map(part=>{
+        const row=key=>valueFor(room,part.id+':'+key);
+        const width=part.type==='heat'?'heatLength':'width';
+        return sketchItem(partName(part)+' · Lage '+sketchValue(row('distance'))+' · Breite '+sketchValue(row(width)),
+          'part',part.id,partColor(part));
+      }).join('');
+  } else if (type==='part') {
+    const part=room.parts.find(item=>item.id===id);
+    title=partLabel(part);
+    fields=sketchPartFields(room,part)+sketchItem('Zur Wand '+part.wall,'wall',part.wall);
+  } else {
+    const step=findStep(room,id);
+    title=step.key.startsWith('h')?'Ecke '+step.wall:'Diagonale · '+step.title;
+    fields=sketchField(room,step);
+  }
+  detail.innerHTML='<h2 id="sketchDetailTitle" tabindex="-1">'+html(title)+'</h2><div class="stack">'+fields+'</div>';
+}
+
+function renderRoomSketch(room) {
+  const items=Array.from({length:room.corners},(_,i)=>{
+    const wall=i+1;
+    const partItems=room.parts.filter(part=>part.wall===wall)
+      .map(part=>sketchItem(partSymbol[part.type]+' '+partName(part),'part',part.id,partColor(part))).join('');
+    return sketchItem('Wand '+wall+' · '+sketchValue(valueFor(room,'w'+wall)),'wall',wall)+
+      sketchItem('Ecke '+wall+' · '+sketchValue(valueFor(room,'h'+wall)),'step','h'+wall)+partItems;
+  });
+  const diagonalsList=diagonals(room);
+  const missing=diagonalsList.some(step=>valueFor(room,step.key)?.value==null);
+  const diagonalItems=diagonalsList.map(step=>sketchItem('Diagonale '+step.title+' · '+sketchValue(valueFor(room,step.key)),'step',step.key));
+  screen().innerHTML=heading('Raumskizze',context(room))+
+    '<div class="actions">'+button('Zurück zum Rundgang','sketchResume')+
+    button('Skizze schließen','sketchClose')+'</div><p class="hint">Form schematisch'+
+    (missing?' · Diagonalen noch offen':' · Werte am Schema ablesen')+'. Ecke 1 liegt links neben der Eingangstür.</p>'+
+    roomDiagram(room)+'<section id="sketchDetail" aria-labelledby="sketchDetailTitle"></section>'+
+    '<details'+(room.corners>8?' open':'')+'><summary>Wände, Ecken, Bauteile und Diagonalen</summary>'+
+    '<div class="stack">'+items.join('')+diagonalItems.join('')+'</div></details>';
+  renderSketchDetail(room);
+  if (sketchSelection && !$('sketchDetail').hidden) {
+    $('sketchDetailTitle').focus({preventScroll:true});
+  }
+}
+
+function activateSketchTarget(event) {
+  const target=event.target.closest('[data-sketch]');
+  if (!target || view!=='sketch') return;
+  if (event.type==='keydown' && !['Enter',' '].includes(event.key)) return;
+  event.preventDefault();
+  selectSketch(currentRoom(),target.dataset.sketch);
+}
+screen().addEventListener('click',activateSketchTarget);
+screen().addEventListener('keydown',activateSketchTarget);
+
+function onData(ev){
+  const frame=ev.target.value; const v=new Uint8Array(frame.buffer,frame.byteOffset,frame.byteLength);
+  const hex=[...v].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+  if(v.length>=11&&v[0]===0xC0&&v[1]===0x55&&v[2]===0x10&&v[3]===0x06){
+    log('Messwert: '+hex);
+    const m=new DataView(v.buffer,v.byteOffset+7,4).getFloat32(0,true);
+    const now=Date.now();if(hex===lastSig&&now-lastT<1500){log('Doppelt ignoriert');return}
+    lastSig=hex;lastT=now;laserProposal(m);
+  }else log('Status: '+hex);
+}
+function setSt(on,t) {
+    connected=on;
+    $('connection').textContent=on?'Laser verbunden':'Handeingabe möglich';
+    for (const button of document.querySelectorAll('[data-action=bluetooth]')) button.textContent=on?'Laser trennen':'Laser verbinden';
+    if (!on) laser=null;
+  }
+async function senden(bytes,was){
+  if(!ch){log('Nicht verbunden – nichts gesendet');return}
+  const hex=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+  try{if(ch.writeValueWithResponse)await ch.writeValueWithResponse(bytes);else await ch.writeValue(bytes);log(was+' gesendet: '+hex);return}
+  catch(e){log(was+' mit Bestätigung fehlgeschlagen: '+e.message)}
+  try{await ch.writeValueWithoutResponse(bytes);log(was+' gesendet (ohne Bestätigung): '+hex)}catch(e){log(was+' fehlgeschlagen: '+e.message)}
+}
+async function verbinden(){
+  if(!navigator.bluetooth){showError('Bluetooth ist hier nicht verfügbar. Auf iPhone und iPad Bluefy verwenden.');return}
+  try{
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SVC_ALT,SVC]});log('Gewählt: '+(dev.name||'(ohne Namen)'));
+    dev.addEventListener('gattserverdisconnected',()=>{setSt(false,'Verbindung getrennt');ch=null;log('getrennt')});
+    setSt(false,'Verbinde mit '+(dev.name||'Laser')+' …');
+    const g=await dev.gatt.connect();let sv=null,cu=null;for(const [a,b] of [[SVC_ALT,CHR_ALT],[SVC,CHR]]){try{sv=await g.getPrimaryService(a);cu=b;log('Dienst gefunden: '+a);break}catch(e){}}
+    if(!sv){const all=await g.getPrimaryServices().catch(()=>[]);log('Kein Bosch-Messdienst. Dienste: '+all.map(x=>x.uuid).join(', '));throw new Error('Falsches Gerät gewählt – bitte „Bosch GLM50C …“ antippen')}
+    ch=await sv.getCharacteristic(cu);ch.addEventListener('characteristicvaluechanged',onData);await ch.startNotifications();log('Benachrichtigungen an');
+    await senden(AN,'Einschaltbefehl');
+    setSt(true,'Verbunden: '+(dev.name||'Laser')+' – jetzt am Laser messen');
+  }catch(e){setSt(false,'Nicht verbunden');log('Fehler: '+e.message);showError('Laser nicht verbunden. Handeingabe möglich.') }
+}
+function trennen(){try{if(dev&&dev.gatt.connected)dev.gatt.disconnect()}catch(e){}ch=null;setSt(false,'Nicht verbunden')}
+loadData(); render();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light">
-<title>Messseite v10 · Haus Wurzbach</title>
+<title>Messseite v10.1 · Haus Wurzbach</title>
 <style>
 :root{color:#202428;background:#fff;font:112.5%/1.45 system-ui,sans-serif;--blue:#164d85;--green:#205a39;--red:#9c2d29;--line:#cbd2d8}
 *{box-sizing:border-box}
@@ -43,10 +43,30 @@ iframe{width:100%;height:72vh;border:1px solid var(--line)}
 [hidden]{display:none!important}
 body.keyboard header{position:static}body.keyboard .sketch,body.keyboard .measure .secondary{display:none}
 body.keyboard main{padding-bottom:8px}
+.headerActions{display:flex;gap:8px;align-items:center}
+.sketching #body{max-width:none}
+.roomDiagram{display:block;width:100%;max-height:58dvh;overflow:visible;margin:0 auto 10px;touch-action:manipulation}
+.roomDiagram text{font-size:12px;font-weight:650;text-anchor:middle;fill:#202428}
+.roomDiagram .diagonalText{paint-order:stroke;stroke:white;stroke-width:4px;stroke-linejoin:round}
+.roomDiagram .entrance{font-size:10px}
+.roomDiagram .partLabel,.roomDiagram .diagonalText,.roomDiagram .diagramLabels{pointer-events:none}
+.roomDiagram .component{fill:var(--blue)}.roomDiagram .heat{fill:var(--green)}.roomDiagram .open{fill:var(--red)}
+.roomDiagram .wall{stroke:#202428;stroke-width:4}.roomDiagram .pending{stroke:#bbc3cb;stroke-dasharray:6 4}
+.roomDiagram .diagonal{stroke:#657583;stroke-width:1.3}
+.roomDiagram [data-sketch]{cursor:pointer}
+.roomDiagram .hitLine,.roomDiagram .hitDot{stroke:transparent;stroke-width:48px;vector-effect:non-scaling-stroke;fill:none;pointer-events:stroke}
+.roomDiagram .corner{fill:white;stroke:#202428;stroke-width:2}
+.roomDiagram .partDot{fill:white;stroke:currentColor;stroke-width:1.5}
+.roomDiagram [data-sketch]:focus-visible{outline:none}
+.roomDiagram [data-sketch]:focus-visible :is(.wall,.corner,.diagonal,.partDot){stroke:#164d85;stroke-width:4}
+#sketchDetail{border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
+.priorReading{font-size:.84rem;margin:0}
+@media(max-width:949px), (orientation:portrait){body.sketching main{min-height:calc(100dvh - 65px)}}
+@media(max-width:360px){.headerActions{gap:4px}.headerActions button{font-size:.82rem;padding-inline:5px}}
 </style>
 </head>
 <body>
-<header><div><strong>Messseite v10</strong><small id="connection">Handeingabe möglich</small></div><button id="note">Anmerkung</button></header>
+<header><div><strong>Messseite v10.1</strong><small id="connection">Handeingabe möglich</small></div><div class="headerActions"><button id="roomSketch">Skizze</button><button id="note">Anmerkung</button></div></header>
 <main><aside id="side" aria-label="Räume und Wände"></aside><div id="body">
 <div id="receipt" class="receipt" role="status" aria-atomic="true"></div>
 <section id="screen"></section>
@@ -355,14 +375,18 @@ function pickRoom(id) {
 }
 function render(focus = false) {
   const room = currentRoom();
+  document.body.classList.toggle('sketching',view==='sketch');
+  $('roomSketch').disabled=!room;
+  $('roomSketch').setAttribute('aria-pressed',String(view==='sketch'));
   $('error').textContent = storageError;
   $('side').innerHTML = room ? '<h2>Räume und Wände</h2><div class="stack">'+
     data.rooms.map(r => button(context(r),'pick',r.id)).join('')+
-    Array.from({length:room.corners},(_,i) => button('Wand '+(i+1),'wall',i+1)).join('')+'</div>' : '';
+    Array.from({length:room.corners},(_,i) => view==='sketch'?sketchItem('Wand '+(i+1),'wall',i+1):button('Wand '+(i+1),'wall',i+1)).join('')+'</div>' : '';
   const receipt = data.receipt;
   const receiptValue = receipt && data.values.find(item => item.room === receipt.room && item.id === receipt.id);
   $('receipt').innerHTML = receipt ? '<span>'+html(receipt.text)+'</span>'+
-    (receiptValue ? button('Ändern','edit',JSON.stringify([receiptValue.room,receiptValue.id])) : '') : '';
+    '<div class="actions">'+(receiptValue ? button('Ändern','edit',JSON.stringify([receiptValue.room,receiptValue.id])) : '')+
+    (view==='sketch' && receipt.room===room?.id && receipt.step ? button('Anmerkung zum Wert','sketchNote',receipt.step) : '')+'</div>' : '';
   if (view === 'home') renderHome(room);
   if (view === 'rooms') renderRooms();
   if (view === 'new') renderNew();
@@ -370,6 +394,7 @@ function render(focus = false) {
   if (view === 'check') renderCheck(room);
   if (view === 'export') renderExport(room);
   if (view === 'more') renderMore(room);
+  if (view === 'sketch') renderRoomSketch(room);
   if (focus) $('heading')?.focus({preventScroll:true});
 }
 function heading(title, hint = '') {
@@ -454,7 +479,9 @@ function findStep(room, key) {
   const step = allSteps(room).find(x => x.key === key);
   if (step) return step;
   const prior = valueFor(room,key);
-  return prior && measure(key,prior.label,prior.art,'',{wall:prior.wall,label:prior.label,count:prior.art==='Stufen Anzahl',diagonal:prior.art?.startsWith('Diagonale')});
+  return prior && measure(key,prior.art || prior.label,prior.art,'',{wall:prior.wall,label:prior.label,
+    part:room.parts.find(part=>part.id===prior.part),count:prior.art==='Stufen Anzahl',diagonal:prior.art?.startsWith('Diagonale'),
+    zero:prior.art===stage.distance || prior.value===0});
 }
 function renderWork(room) {
   if (!room) {move('new');return;}
@@ -465,12 +492,14 @@ function renderWork(room) {
   if (step.key === 'p'+step.wall) {renderParts(room,step);return;}
   let body = workContext(room,step);
   if (step.options) {
-    body += '<div class="actions">'+step.options.map(([value,label]) =>
+    const oldChoice=step.options.find(([id])=>id===step.part.opts[step.local])?.[1] || step.part.opts[step.local];
+    body += (edit?.returning==='sketch'?'<p>Bisher · '+html(oldChoice || 'offen')+'</p>':'')+'<div class="actions">'+step.options.map(([value,label]) =>
       '<button data-action="choose" data-arg="'+html(value)+'" aria-pressed="'+(step.part.opts[step.local]===value)+'">'+html(label)+
-      (step.suggested===value && !step.part.opts[step.local]?' <small>vorbelegt</small>':'')+'</button>').join('')+'</div>';
+      (step.suggested===value && !step.part.opts[step.local]?' <small>vorbelegt</small>':'')+'</button>').join('')+'</div>'+
+      (edit?.returning==='sketch'?'<button class="primary" type="button" id="saveChoice" disabled data-action="saveSketchChoice">Änderung speichern</button>':'');
   } else {
     body += '<form class="measure" id="measureForm">'+
-      (edit && prior?.value != null?'<p>Bisher · '+html(displayValue(prior))+'</p>':'')+
+      (edit?'<p class="priorReading">Bisher · '+html(sketchValue(prior))+'</p>':'')+
       '<label for="reading">'+(edit?'Neuer Wert':step.count?'Anzahl':'Messwert')+'</label>'+
       '<div class="unit"><input id="reading" inputmode="'+(step.count?'numeric':'decimal')+'" type="text" autocomplete="off" value="'+
       html(edit && prior?.value != null ? (step.count ? prior.raw ?? prior.value : fmt(prior.raw ?? prior.value)) : '')+'"><span>'+(step.count?'':'m')+'</span></div>'+
@@ -479,7 +508,8 @@ function renderWork(room) {
       '<button class="secondary" type="button" id="takeLaser" hidden>Laserwert übernehmen</button></form>';
   }
   body += '<div class="actions">'+button('Offen','open')+(edit?button('Zurück','cancelEdit'):'')+
-    (step.part?button('Zur Wand','goto','p'+step.wall):'')+'</div>'+nav();
+    (step.part && edit?.returning!=='sketch'?button('Zur Wand','goto','p'+step.wall):'')+'</div>'+
+    (edit?.returning==='sketch'?'':nav());
   screen().innerHTML = body;
   if (!step.options) bindMeasure(room,step,prior);
   screen().dataset.step = step.key;
@@ -509,7 +539,7 @@ function bindMeasure(room,step,prior) {
       return;
     }
     const correction = step.diagonal ? 22.5 : 0;
-    const result = Math.round((value + correction/1000)*1000)/1000;
+    const result = Math.round((value + correction/1000 + Number.EPSILON)*1000)/1000;
     storeReading(room,step,{value:result,raw:value,correction,source},prior);
   };
 }
@@ -533,9 +563,12 @@ function laserProposal(value) {
 }
 function storeReading(room,step,fields,prior) {
   const id = prior?.id || uid();
-  const item = {id,room:room.id,step:step.key,wall:step.wall || 0,part:step.part?.id,
+  const changed=!!edit && (prior?.value!==fields.value || Boolean(prior?.open)!==Boolean(fields.open));
+  const time=utc();
+  const item = {id,room:room.id,step:step.key,wall:step.wall || 0,part:step.part?.id || prior?.part,
     art:fields.open ? (step.art || step.title) : step.art,label:step.label || (step.part ? partLabel(step.part) : step.title),
-    time:utc(),device, ...fields};
+    time,device, changedAt:changed?time:prior?.changedAt,
+    previousValue:changed?prior?.value:prior?.previousValue,...fields};
   const returning = edit?.returning;
   const proceed = edit ? room.position : nextStep(room,step);
   if (!transact(next => {
@@ -545,7 +578,10 @@ function storeReading(room,step,fields,prior) {
     const target = next.rooms.find(x => x.id===room.id);
     if (step.options && fields.open && step.part) delete target.parts.find(p => p.id===step.part.id).opts[step.local];
     target.position = proceed;
-    next.receipt = {id,room:room.id,text:fields.open ? '? Offen · '+step.title : '✓ '+step.title+' · '+displayValue(item)+' gespeichert'};
+    const title=step.key.startsWith('w')?'Wand '+step.wall:step.part?partName(step.part)+' · '+step.title:step.title;
+    const text=changed?'✓ '+title+' · '+sketchValue(item)+' (vorher '+sketchValue(prior)+') geändert'
+      : fields.open?'? Offen · '+step.title:'✓ '+step.title+' · '+displayValue(item)+' gespeichert';
+    next.receipt = {id,room:room.id,step:step.key,text};
   })) return false;
   closeDialog();
   draftStep='';
@@ -608,7 +644,14 @@ function choose(value) {
       x.options?!part.opts[x.local] && !valueFor(room,x.key):!valueFor(room,x.key));
     if (!edit) target.position=following?.key || 'p'+step.wall;
     if (prior?.open) next.values=next.values.filter(x=>x!==null && !(x.room===room.id && x.id===prior.id));
-    if (!step.optional) next.receipt={text:'✓ '+partName(part)+' · '+step.options.find(([id])=>id===value)[1]+' gespeichert'};
+    const chosen=step.options.find(([id])=>id===value)[1];
+    const previous=step.options.find(([id])=>id===step.part.opts[step.local])?.[1] || step.part.opts[step.local] || 'offen';
+    if (returning==='sketch') {
+      part.choiceEdits ??= {};
+      if (value!==step.part.opts[step.local]) part.choiceEdits[step.local]={previous,changedAt:part.updated};
+      next.receipt={room:room.id,step:step.key,text:'✓ '+partName(part)+' · '+step.title+' · '+chosen+
+        (value===step.part.opts[step.local]?' gespeichert':' (vorher '+previous+') geändert')};
+    } else if (!step.optional) next.receipt={text:'✓ '+partName(part)+' · '+chosen+' gespeichert'};
   })) return;
   move(returning || 'work');
 }
@@ -638,7 +681,7 @@ function promptOpen(room,step) {
         if (index<0) next.values.push(item);else next.values[index]=item;
         next.receipt={text:'? Offen · '+step.title};
       })) {closeDialog();render();}
-    } else storeReading(room,step,{open:true,reason},prior?.open?prior:undefined);
+    } else storeReading(room,step,{open:true,reason},edit || prior?.open?prior:undefined);
   };
 }
 function keepVisible() {
@@ -675,6 +718,7 @@ function renderCheck(room) {
   }).join('');
   const count=missing.length+loose.filter(row=>row.open).length;
   screen().innerHTML=heading('Rundgang prüfen',context(room))+
+    '<div class="actions">'+button('Skizze','sketchOpen')+'</div>'+
     (count?'<details><summary class="open">'+count+' '+(count===1?'Stelle offen':'Stellen offen')+'</summary><div class="stack">'+
       missing.map(step=>reviewStep(room,step)).join('')+loose.filter(row=>row.open).map(row=>reviewRow(row)).join('')+'</div></details>':'<p>✓ Alle vorgesehenen Schritte geprüft.</p>')+
     wallHtml+'<h3>Diagonalen und weitere Maße</h3><div class="stack">'+
@@ -706,14 +750,15 @@ function reviewRow(row,title=row.label) {
     JSON.stringify([row.room,row.id]),row.open?'open':'');
 }
 function startEdit(key, id, returnTo) {
+  draftStep='';
   edit={step:key,id,returning:returnTo};
   view='work';
   render(true);
 }
-function notesDialog(id) {
+function notesDialog(id, sketchStep) {
   const note=data.notes.find(x=>x.id===id);
   const room=currentRoom();
-  const step=view==='work'?currentStep():null;
+  const step=sketchStep || (view==='work'?currentStep():null);
   const info=note?.context || [context(room),step?.wall?'Wand '+step.wall:'',partName(step?.part),step?.title].filter(Boolean).join(' · ') || 'Messseite';
   const kinds=['Zum Aufmaß','Zur Bedienung'];
   openDialog(note?'Anmerkung ändern':'Anmerkung','<p class="hint">'+html(info)+'</p><form id="noteForm">'+
@@ -730,13 +775,13 @@ function notesDialog(id) {
     event.preventDefault();
     const text=$('noteText').value.trim();
     if (!category || !text) {showError('Bitte Kategorie und Anmerkung eingeben.');return;}
-    const updated={id:note?.id||uid(),time:utc(),device,version:'v10',context:info,category,text,status:'lokal',
+    const updated={id:note?.id||uid(),time:utc(),device,version:'v10.1',context:info,category,text,status:'lokal',
       room:note?.room||room?.id||'',wall:note?.wall||step?.wall||'',part:note?.part||step?.part?.id||'',step:note?.step||step?.key||''};
     if (transact(next=>{
       const index=next.notes.findIndex(x=>x.id===updated.id);
       if (index<0) next.notes.push(updated);else next.notes[index]=updated;
       next.receipt={text:'✓ Anmerkung auf diesem '+device+' gespeichert'};
-    })) {closeDialog();updateReceipt();renderExportIfOpen();}
+    })) {closeDialog();if (view==='sketch') render();else updateReceipt();renderExportIfOpen();}
   };
 }
 function updateReceipt() {
@@ -752,8 +797,8 @@ function renderMore(room) {
     '<input id="hex"><div class="actions">'+button('Befehl senden','hex')+'</div><pre id="log">'+html(logLines.join('\n'))+'</pre></details>'+nav();
 }
 function loadLegacy() {
-  openDialog('v9-Werkzeuge','<p>Die v9-Werkzeuge verwenden ihren Originalspeicher. Neue oder geänderte v9-Werte übernimmt v10 beim Schließen.</p>'+
-    '<iframe title="Messseite v9" src="index_v9.html" allow="bluetooth"></iframe>'+button('Zurück zu v10','closeLegacy'));
+  openDialog('v9-Werkzeuge','<p>Die v9-Werkzeuge verwenden ihren Originalspeicher. Neue oder geänderte v9-Werte werden beim Schließen übernommen.</p>'+
+    '<iframe title="Messseite v9" src="index_v9.html" allow="bluetooth"></iframe>'+button('Zurück zu v10.1','closeLegacy'));
   $('dialog').dataset.legacy='1';
 }
 function syncLegacy() {
@@ -788,7 +833,19 @@ document.addEventListener('click',event=>{
   if (action==='wall') setPosition('h'+arg);
   if (action==='goto') setPosition(arg);
   if (action==='add') addPart(arg);
-  if (action==='choose') choose(arg);
+  if (action==='choose') {
+    if (edit?.returning==='sketch') {
+      for (const peer of screen().querySelectorAll('[data-action="choose"]')) peer.setAttribute('aria-pressed',String(peer===control));
+      $('saveChoice').dataset.arg=arg;
+      $('saveChoice').disabled=false;
+    } else choose(arg);
+  }
+  if (action==='saveSketchChoice') choose(arg);
+  if (action==='sketchOpen') openRoomSketch();
+  if (action==='sketchClose' || action==='sketchResume') resumeSketchOrigin(action==='sketchResume');
+  if (action==='sketchPick') selectSketch(room,arg);
+  if (action==='sketchEdit') startEdit(arg,valueFor(room,arg)?.id,'sketch');
+  if (action==='sketchNote') notesDialog(null,findStep(room,arg));
   if (action==='open') promptOpen(room,currentStep());
   if (action==='openParts') promptOpen(room,{key:'parts-open'+arg,title:'Bauteile an Wand '+arg,wall:Number(arg)});
   if (action==='extra') extraDialog(room,arg);
@@ -844,10 +901,12 @@ document.addEventListener('click',event=>{
   if (action==='confirmDropbox') confirmDropbox();
 });
 $('note').onclick=()=>notesDialog();
+$('roomSketch').onclick=()=>view==='sketch'?resumeSketchOrigin():openRoomSketch();
 $('dialog').addEventListener('close',syncLegacy);
 
 const oldHeaders='mass_id;raum;massart;bezeichnung;wert_m;wert_mm;quelle;messmittel;genauigkeit_mm;zeit_utc;rohwert_m;eckkorrektur_mm;oeffnung;art;oeffnet;band;abschliessbar;seitenteil;oberlicht'.split(';');
 const extraHeaders='raum_id;geschoss;ecke_nr;wand_nr;bezugsecke;abstand_ecke_m;oeffnungsbreite_m;bruestung_m;sturz_m;durchgangshoehe_m;wandstaerke_m;fuehrt_zu_raum;tuer_paar_id;gehfluegel;oeffnet_relativ;oberlicht;unterlicht;schieberichtung;schiebe_lage;status_offen;offen_grund;geraet;export_id;schritt_id;raum_eingang;raum_ecken;bauteil_id;bauteil_angaben'.split(';');
+const changeHeaders=['geaendert_utc','vorher_m'];
 const noteHeaders='id;export_id;zeit_utc;geraet;seitenversion;kontext;kategorie;text;status;raum_id;wand_nr;bauteil_id;schritt_id'.split(';');
 const csvField = value => {
   const string=String(value ?? '');
@@ -880,11 +939,13 @@ function csvRow(row,room,part,exportId) {
   const wall=part?.wall || row.wall || '';
   const opening=[o.opening1,o.opening2,o.opening3,o.opening4].filter(Boolean).join(' / ');
   const knownRoom=data.rooms.find(x=>x.id===o.to);
-  const component=part?JSON.stringify({type:part.type,number:part.number,opts:o,counterpart:part.counterpart,updated:part.updated}):'';
+  const component=part?JSON.stringify({type:part.type,number:part.number,opts:o,counterpart:part.counterpart,
+    updated:part.updated,choiceEdits:part.choiceEdits}):'';
   return [...headings,room.id,room.floor,row.step?.match(/^h(\d+)$/)?.[1],wall,wall,get('distance'),get('width'),
     get('sill'),get('lintel'),get('passage'),get('thickness'),knownRoom?context(knownRoom):o.to,part?.pair,o.access,opening,o.upper,o.lower,
     o.direction,[o.slide,o.slideSide].filter(Boolean).join(' / '),row.open?'offen':'',row.reason,row.device || device,exportId,
-    row.step,room.entry,room.corners,part?.id,component];
+    row.step,room.entry,room.corners,part?.id,component,row.changedAt,
+    row.previousValue!=null&&!count?fmt(row.previousValue):''];
 }
 function measurementCSV(exportId) {
   const rows=[];
@@ -903,7 +964,7 @@ function measurementCSV(exportId) {
       rows.push(csvRow({id:room.id+':meta',step:'',art:'Raum',label:context(room)},room,null,exportId));
     }
   }
-  return csvText([...oldHeaders,...extraHeaders],rows);
+  return csvText([...oldHeaders,...extraHeaders,...changeHeaders],rows);
 }
 function notesCSV(exportId) {
   return csvText(noteHeaders,data.notes.map(n=>[n.id,exportId,n.time,n.device,n.version,n.context,n.category,n.text,n.status,n.room,n.wall,n.part,n.step]));
@@ -958,7 +1019,9 @@ function importedPart(room,get,wall,label) {
       'locked','sidelight','text','to','pair','access','direction','slide','slideSide'];
     const opts=Object.fromEntries(allowed.filter(k=>typeof meta.opts?.[k]==='string').map(k=>[k,meta.opts[k]]));
     const updated=typeof meta.updated==='string'?meta.updated:'';
-    const replacement={id,type:meta.type,wall,number:meta.number,opts,pair:get('tuer_paar_id'),
+    const choiceEdits=Object.fromEntries(allowed.filter(key=>typeof meta.choiceEdits?.[key]?.previous==='string' &&
+      typeof meta.choiceEdits[key].changedAt==='string').map(key=>[key,meta.choiceEdits[key]]));
+    const replacement={id,type:meta.type,wall,number:meta.number,opts,choiceEdits,pair:get('tuer_paar_id'),
       counterpart:String(meta.counterpart||''),updated};
     const part=room.parts.find(x=>x.id===id);
     if (!part) room.parts.push(replacement);
@@ -1014,6 +1077,7 @@ function mergeCSV(next,input) {
     const open=get('status_offen')==='offen';
     if (value==null && !open) continue;
     const item={id:row[0],room:room.id,step,wall,part:part?.id,art,label,time:get('zeit_utc'),device:get('geraet'),
+      changedAt:get('geaendert_utc') || undefined,previousValue:numeric(get('vorher_m')),
       value,raw:numeric(get('rohwert_m')),correction:numeric(get('eckkorrektur_mm'))||0,source:get('quelle'),open,reason:get('offen_grund')};
     const index=next.values.findIndex(x=>x.id===item.id && x.room===item.room);
     if (index<0) {next.values.push(item);added++;}
@@ -1112,6 +1176,190 @@ function renderExport(room) {
   $('importFiles').onchange=event=>loadFiles(event.currentTarget.files);
   $('shareFiles').onclick=share;
 }
+
+let sketchOrigin = null;
+let sketchSelection = null;
+
+function openRoomSketch() {
+  if (!currentRoom() || view === 'sketch') return;
+  const field = view === 'work' && $('reading');
+  sketchOrigin = {view, edit, draft:field ? {value:field.value, source, laser, unusual,
+    laserHidden:$('takeLaser').hidden, laserText:$('takeLaser').textContent,
+    saveText:$('saveValue').textContent, error:$('fieldError').textContent} : null};
+  sketchSelection = null;
+  move('sketch');
+}
+
+function resumeSketchOrigin(work = false) {
+  const origin = sketchOrigin;
+  sketchOrigin = null;
+  const target = work ? (currentRoom().position === 'check' ? 'check' : 'work') : origin?.view || 'work';
+  edit = origin?.view === target ? origin.edit : null;
+  const draft = origin?.view === target && origin.draft;
+  view = target;
+  render(true);
+  if (draft && $('reading')) {
+    $('reading').value = draft.value;
+    ({source, laser, unusual} = draft);
+    $('source').textContent = source === 'laser' ? 'Quelle · Laser' : 'Quelle · Hand';
+    $('takeLaser').hidden = draft.laserHidden;
+    $('takeLaser').textContent = draft.laserText;
+    $('saveValue').textContent = draft.saveText;
+    $('fieldError').textContent = draft.error;
+  }
+}
+
+const sketchValue = row => row?.value == null ? 'offen' : displayValue(row);
+const partColor = part => part.type === 'heat' ? 'heat' : part.type === 'passage' ? 'open' : 'component';
+const partSymbol = {window:'▣',door:'▯',heat:'▤',passage:'□'};
+const partMark = {window:'F',door:'T',heat:'H',passage:'Ö'};
+const sketchItem = (label, type, id, cls = '') => button(label,'sketchPick',type+'|'+id,cls);
+const padLabel = (label, x, y, cls = '') => '<text x="'+x+'" y="'+y+'" class="'+cls+'">'+html(label)+'</text>';
+const line = (a,b,cls) => '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" class="'+cls+'"/>';
+const circle = (p,r,cls) => '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" class="'+cls+'"/>';
+const between = (a,b,f) => a.map((v,i)=>v+(b[i]-v)*f);
+const radial = (p,f) => between([200,172],p,f);
+
+function sketchTarget(type,id,label,content) {
+  return '<g role="button" tabindex="0" data-sketch="'+html(type+'|'+id)+'" aria-label="'+html(label)+'"><title>'+
+    html(label)+'</title>'+content+'</g>';
+}
+
+function roomDiagram(room) {
+  const n=room.corners, compact=n>8;
+  const points=Array.from({length:n},(_,i)=>{
+    const angle=Math.PI*1.5-Math.PI/n+2*Math.PI*i/n;
+    return [200+114*Math.cos(angle),172+100*Math.sin(angle)];
+  });
+  const labels=[], corners=[], parts=[];
+  const walls=points.map((a,i)=>{
+    const wall=i+1, b=points[wall%n], middle=between(a,b,.5);
+    const length=valueFor(room,'w'+wall), height=valueFor(room,'h'+wall);
+    const [wx,wy]=radial(middle,1.24), [cx,cy]=radial(a,1.42);
+    const wallValue='Wand '+wall+' · '+sketchValue(length);
+    const cornerValue='Ecke '+wall+' · '+sketchValue(height);
+    const [lx,ly]=radial(a,1.16);
+    labels.push(padLabel((compact?'W':'Wand ')+wall,wx,wy),padLabel(compact?'E'+wall:'Ecke '+wall,cx,cy));
+    if (!compact) labels.push(padLabel(sketchValue(length),wx,wy+13,length?.value==null?'open':''),
+      padLabel(sketchValue(height),cx,cy+13,height?.value==null?'open':''));
+    corners.push(sketchTarget('step','h'+wall,cornerValue,circle(a,5,'corner')+
+      circle(a,1,'hitDot')+circle([lx,ly],1,'hitDot')+circle([cx,cy],1,'hitDot')));
+    const onWall=room.parts.filter(part=>part.wall===wall);
+    onWall.forEach((part,index)=>{
+      const offset=valueFor(room,part.id+':distance')?.value;
+      const width=valueFor(room,part.id+(part.type==='heat'?':heatLength':':width'))?.value;
+      const fraction=length?.value && offset!=null ? Math.max(.18,Math.min(.82,(offset+(width||0)/2)/length.value))
+        : (index+1)/(onWall.length+1);
+      const p=radial(between(a,b,fraction),.79);
+      parts.push(sketchTarget('part',part.id,partName(part)+' · Wand '+wall,
+        circle(p,10,'partDot '+partColor(part))+circle(p,1,'hitDot')+
+        padLabel(partMark[part.type]+part.number,p[0],p[1]+4,'partLabel '+partColor(part))));
+    });
+    const hit=between(a,b,.5);
+    return sketchTarget('wall',wall,wallValue,line(a,b,'wall '+(length?.value==null?'pending':''))+
+      line(a,b,'hitLine')+circle(hit,1,'hitDot')+circle([wx,wy],1,'hitDot'));
+  });
+  const diagonalsHtml=diagonals(room).map((step,i)=>{
+    const [from,to]=step.key.slice(1).split('-').map(Number);
+    const a=points[from-1], b=points[to-1], [x,y]=between(a,b,from===1?.4:.37);
+    const value=sketchValue(valueFor(room,step.key));
+    return sketchTarget('step',step.key,step.title+' · '+value,line(a,b,'diagonal')+
+      line(between(a,b,.24),between(a,b,.76),'hitLine')+padLabel(compact?'D'+(i+1):value,x,y-5,'diagonalText'));
+  });
+  const entry=between(points[0],points[1],.5);
+  const entrance=padLabel('Eingang',entry[0],entry[1]-9,'entrance');
+  return '<svg class="roomDiagram" viewBox="0 0 400 344" aria-label="Raumskizze mit Ecken im Uhrzeigersinn">'+
+    diagonalsHtml.join('')+walls.join('')+corners.join('')+parts.join('')+'<g aria-hidden="true" class="diagramLabels">'+
+    labels.join('')+entrance+'</g></svg>';
+}
+
+function selectSketch(room, value) {
+  sketchSelection = value;
+  renderSketchDetail(room);
+  $('sketchDetailTitle').focus({preventScroll:true});
+  $('sketchDetailTitle').scrollIntoView({block:'nearest'});
+}
+
+function sketchPartFields(room, part) {
+  const regular=[...partSteps(room,part),...partSteps(room,part,true)];
+  const extra=data.values.filter(row=>row.room===room.id && row.part===part.id &&
+    !regular.some(step=>step.key===row.step));
+  return regular.map(step=>sketchField(room,step)).join('')+
+    extra.map(row=>sketchField(room,findStep(room,row.step))).join('');
+}
+
+function sketchField(room,step) {
+  if (!step) return '';
+  const row=valueFor(room,step.key);
+  const opts=step.part?.opts;
+  const selected=step.options?.find(([key])=>key===opts?.[step.local])?.[1] || opts?.[step.local];
+  return button(step.title+' · '+(selected || sketchValue(row))+(row?.reason?' · '+row.reason:''),
+    'sketchEdit',step.key,!selected && row?.value==null?'open':'');
+}
+
+function renderSketchDetail(room) {
+  const detail=$('sketchDetail');
+  detail.hidden=!sketchSelection;
+  if (!sketchSelection) return;
+  const [type,id]=sketchSelection.split(/\|(.*)/s);
+  let title='', fields='';
+  if (type==='wall') {
+    title='Wand '+id;
+    const length=wallSteps(room,Number(id))[1];
+    const extra=data.values.filter(row=>row.room===room.id && row.wall===Number(id) && !row.part &&
+      /^(Wandart|Wandstärke)/i.test(row.art));
+    fields=sketchField(room,{...length,title:'Wandlänge'})+extra.map(row=>sketchField(room,findStep(room,row.step))).join('')+
+      room.parts.filter(part=>part.wall===Number(id)).map(part=>{
+        const row=key=>valueFor(room,part.id+':'+key);
+        const width=part.type==='heat'?'heatLength':'width';
+        return sketchItem(partName(part)+' · Lage '+sketchValue(row('distance'))+' · Breite '+sketchValue(row(width)),
+          'part',part.id,partColor(part));
+      }).join('');
+  } else if (type==='part') {
+    const part=room.parts.find(item=>item.id===id);
+    title=partLabel(part);
+    fields=sketchPartFields(room,part)+sketchItem('Zur Wand '+part.wall,'wall',part.wall);
+  } else {
+    const step=findStep(room,id);
+    title=step.key.startsWith('h')?'Ecke '+step.wall:'Diagonale · '+step.title;
+    fields=sketchField(room,step);
+  }
+  detail.innerHTML='<h2 id="sketchDetailTitle" tabindex="-1">'+html(title)+'</h2><div class="stack">'+fields+'</div>';
+}
+
+function renderRoomSketch(room) {
+  const items=Array.from({length:room.corners},(_,i)=>{
+    const wall=i+1;
+    const partItems=room.parts.filter(part=>part.wall===wall)
+      .map(part=>sketchItem(partSymbol[part.type]+' '+partName(part),'part',part.id,partColor(part))).join('');
+    return sketchItem('Wand '+wall+' · '+sketchValue(valueFor(room,'w'+wall)),'wall',wall)+
+      sketchItem('Ecke '+wall+' · '+sketchValue(valueFor(room,'h'+wall)),'step','h'+wall)+partItems;
+  });
+  const diagonalsList=diagonals(room);
+  const missing=diagonalsList.some(step=>valueFor(room,step.key)?.value==null);
+  const diagonalItems=diagonalsList.map(step=>sketchItem('Diagonale '+step.title+' · '+sketchValue(valueFor(room,step.key)),'step',step.key));
+  screen().innerHTML=heading('Raumskizze',context(room))+
+    '<div class="actions">'+button('Zurück zum Rundgang','sketchResume')+
+    button('Skizze schließen','sketchClose')+'</div><p class="hint">Form schematisch'+
+    (missing?' · Diagonalen noch offen':' · Werte am Schema ablesen')+'. Ecke 1 liegt links neben der Eingangstür.</p>'+
+    roomDiagram(room)+'<section id="sketchDetail" aria-labelledby="sketchDetailTitle"></section>'+
+    '<details'+(room.corners>8?' open':'')+'><summary>Wände, Ecken, Bauteile und Diagonalen</summary>'+
+    '<div class="stack">'+items.join('')+diagonalItems.join('')+'</div></details>';
+  renderSketchDetail(room);
+  if (sketchSelection && !$('sketchDetail').hidden) {
+    $('sketchDetailTitle').focus({preventScroll:true});
+  }
+}
+
+function activateSketchTarget(event) {
+  const target=event.target.closest('[data-sketch]');
+  if (!target || view!=='sketch') return;
+  if (event.type==='keydown' && !['Enter',' '].includes(event.key)) return;
+  event.preventDefault();
+  selectSketch(currentRoom(),target.dataset.sketch);
+}
+screen().addEventListener('click',activateSketchTarget);
+screen().addEventListener('keydown',activateSketchTarget);
 
 function onData(ev){
   const frame=ev.target.value; const v=new Uint8Array(frame.buffer,frame.byteOffset,frame.byteLength);
