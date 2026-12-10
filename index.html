@@ -627,7 +627,10 @@ function promptOpen(room,step) {
   $('openForm').onsubmit=event=>{
     event.preventDefault();
     const prior=valueFor(room,step.key);
-    const reason=$('openReason').value.trim() || (step.diagonal && room.corners>4?'Form nicht bestimmt':'');
+    const entered=$('openReason').value.trim();
+    const reason=step.diagonal && room.corners>4
+      ? 'Form nicht bestimmt'+(entered?' · '+entered:'')
+      : entered;
     if (step.key.startsWith('parts-open')) {
       if (transact(next=>{
         const item={id:prior?.id || uid(),room:room.id,step:step.key,wall:step.wall,art:'Bauteile',label:step.title,open:true,reason,time:utc(),device};
