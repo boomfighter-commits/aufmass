@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aufmaß Wurzbach</title>
+<style>
+/* Messseite GLM 50 C – Aufmaß – v9 mit Fenster- und Türangaben, ohne Passwort
+   Ablauf je Raum: Ecke 1 Höhe → Wand 1 → (Öffnungen) → Ecke 2 Höhe → Wand 2 … → Diagonalen.
+   Ecke 1 = Ecke neben der Tür, dann im Uhrzeigersinn. Wand i läuft von Ecke i zu Ecke i+1.
+   Diagonalen: Gerät mit der Hinterkante in die Ecke gesetzt → +22,5 mm automatisch
+   (halbe Gerätebreite 45 mm bei 90°-Ecke). Rohwert und Korrektur werden getrennt gespeichert.
+   Speicherung nur auf diesem Gerät (localStorage). Export: CSV. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f2,#14171a);--card:light-dark(#fff,#1d2226);--ink:light-dark(#15181b,#e9ecee);--mute:light-dark(#5b6470,#9aa4ad);--line:light-dark(#d9ddd6,#2c3338);--acc:#0b5d63;--ok:#2f7d32;--warn:#c47a00;--bad:#c62828}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 40px max(12px,env(safe-area-inset-left))}
+h1{font-size:24px;margin:4px 0 12px}h2{font-size:18px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;font-size:17px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px}
+button{cursor:pointer}button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button.d{color:var(--bad)}
+.wahl[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#oeffnung{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:9px}
+#oeffnung fieldset{margin:8px 0 0;padding:0;border:0}
+#oeffnung legend{font-weight:600;margin-bottom:4px;padding:0}
+#oeffnungForm{margin-top:8px}
+#oeffnungForm[hidden]{display:none}
+input,select{flex:1 1 140px}
+.big{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0}
+.jetzt{font-size:22px;font-weight:700;margin:4px 0}
+.mute{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.st{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bad);margin-right:6px}.st.on{background:var(--ok)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+#ok{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));background:var(--ok);color:#fff;font-size:20px;font-weight:700;padding:14px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:9;transition:opacity .3s;opacity:0;pointer-events:none}#ok.on{opacity:1}#ok small{display:block;font-size:15px;font-weight:400;opacity:.9}.big.neu{color:var(--ok)}
+pre{font-size:12px;max-height:160px;overflow:auto;background:var(--bg);padding:8px;border-radius:8px}
+#hinweis{display:none}
+.schritte{list-style:none;margin:8px 0 0;padding:0;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+.schritte li{display:flex;min-height:44px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.schritte li:last-child{border-bottom:0}
+.schritte li.akt{background:var(--acc);color:#fff}
+.schritte li .w{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.schritte li.fertig .h::before{content:"✓ ";color:var(--ok)}
+.schritte li.akt.fertig .h::before{color:#fff}
+</style>
+</head>
+<body>
+<h1>Aufmaß Wurzbach · GLM 50 C <span class="mute">v9</span></h1>
+
+<div id="ok" role="status" aria-live="polite"></div>
+<div class="card" id="hinweis"><b class="bad">Dieser Browser kann kein Bluetooth.</b> Bitte die Seite in der App <b>Bluefy</b> öffnen. Werte lassen sich unten trotzdem von Hand eintragen.</div>
+
+<div class="card">
+  <div class="row"><span class="st" id="st"></span><span id="stTxt">Nicht verbunden</span></div>
+  <div class="row" style="margin-top:8px"><button class="p" id="bVerb">Laser verbinden</button><button id="bTrenn">Trennen</button></div>
+  <div class="mute">Am Laser vorher Bluetooth einschalten (Taste mit Bluetooth-Zeichen). In der Liste „Bosch GLM50C …“ antippen – die anderen Einträge sind fremde Geräte.</div>
+</div>
+
+<div class="card">
+  <h2>Raum</h2>
+  <div class="row"><select id="raum"></select><button id="bRaumNeu">+ Raum</button></div>
+  <div class="row" style="margin-top:8px"><input id="raumNeu" placeholder="Kürzel neuer Raum, z. B. EG-Flur"></div>
+  <div class="mute" style="margin-top:6px">Ecke 1 = Ecke neben der Tür, dann im Uhrzeigersinn. Wand 1 läuft von Ecke 1 zu Ecke 2.</div>
+</div>
+
+<div class="card">
+  <h2>Rundgang</h2>
+  <div class="mute">Jetzt messen:</div>
+  <div class="jetzt" id="jetzt">–</div>
+  <div class="mute" id="jetztTipp"></div>
+  <div class="big" id="letzter">– m</div>
+  <div class="mute" id="letzterInfo">Noch kein Messwert.</div>
+  <div class="row" style="margin-top:8px"><input id="hand" inputmode="decimal" aria-label="Messwert von Hand" placeholder="Wert von Hand in m, z. B. 3,457"><button id="bHand">Eintragen</button></div>
+  <div class="row" style="margin-top:8px">
+    <button id="bTuer">+ Tür in dieser Wand</button><button id="bFenster">+ Fenster in dieser Wand</button>
+    <button id="bHeiz">+ Heizkörper an dieser Wand</button>
+    <button id="bWand">+ Wand</button><button id="bWandWeg">− Wand</button>
+  </div>
+  <section id="oeffnung" aria-labelledby="oeffnungTitel" hidden>
+    <h2 id="oeffnungTitel"></h2>
+    <div id="oeffnungWahl"></div>
+    <form class="row" id="oeffnungForm" hidden>
+      <input id="oeffnungText" aria-label="Beschreibung der Fensterart" placeholder="Fensterart beschreiben">
+      <button>Beschreibung speichern</button>
+    </form>
+  </section>
+  <div class="row" style="margin-top:8px"><input id="freiBez" placeholder="Freier Wert, z. B. Steckdose Höhe Wand 2"><button id="bFrei">Als Nächstes messen</button></div>
+  <ul class="schritte" id="schritte"></ul>
+  <div class="mute" style="margin-top:6px">Schritt antippen = diesen als Nächstes messen (auch zum Nachmessen).</div>
+</div>
+
+<div class="card">
+  <h2>Prüfung</h2>
+  <div id="pruef" class="mute">Erscheint, sobald Wände und Diagonalen gemessen sind.</div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Messwerte <span class="mute" id="anz"></span></h2>
+  <div class="row"><button id="bUndo">Letzten löschen</button></div></div>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Raum</th><th>Maßart</th><th>Bezeichnung</th><th>Wert</th><th>Quelle</th><th></th></tr></thead><tbody id="liste"></tbody></table></div>
+</div>
+
+<div class="card">
+  <h2>Export</h2>
+  <div class="row"><button class="p" id="bTeilen">CSV teilen (→ Dropbox)</button><button id="bLaden">CSV laden</button><button id="bKopie">CSV kopieren</button></div>
+  <div class="mute" id="expInfo">Dateiname: aufmass_JJJJ-MM-TT_HHMM.csv · Ziel in Dropbox: /HAUS_WURZBACH_56/01_Bestandsaufnahme/Aufmass/</div>
+  <div class="row" style="margin-top:10px"><button class="d" id="bAlles">Alle Werte löschen</button></div>
+</div>
+
+<details class="card"><summary>Technik-Protokoll (für Fehlersuche)</summary>
+<div class="row" style="margin:8px 0"><button id="bErneut">Einschaltbefehl erneut senden</button><button id="bAusl">Messung vom Gerät aus auslösen</button></div>
+<div class="row" style="margin:8px 0"><input id="hexIn" placeholder="Befehl in Hex, z. B. c0 55 02 01 00 1a" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="bHex">Senden</button></div>
+<pre id="log"></pre></details>
+
+<script>
+{
+const SVC_ALT='00005301-0000-0041-5253-534f46540000', CHR_ALT='00004301-0000-0041-5253-534f46540000'; // GLM 50 C (ältere Baureihe), laut nRF Connect an Martins Gerät
+const SVC='02a6c0d0-0451-4000-b000-fb3210111989', CHR='02a6c0d1-0451-4000-b000-fb3210111989'; // GLM 50-27 C u. a.
+const AN=new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]);   // AutoSync ein: Laser sendet jeden Messwert
+const AUSL=new Uint8Array([0xC0,0x56,0x01,0x00,0x1E]);      // Messung auslösen (laut CaveSurvey #150, ungetestet am 50 C)
+const ECK_KORR_MM=22.5; // halbe Gerätebreite (45 mm, Bosch-Datenblatt) bei 90°-Ecke, Hinterkante als Bezug
+const KEY='aufmass_wurzbach_v1';
+const $=id=>document.getElementById(id);
+let st={raeume:['EG-Flur'],raum:'EG-Flur',werte:[],rg:{}};
+let dev=null, ch=null, lastSig='', lastT=0;
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const log=t=>{const l=$('log');l.textContent=(new Date().toLocaleTimeString()+'  '+t+'\n'+l.textContent).slice(0,6000)};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){log('Speichern fehlgeschlagen: '+e.message)}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.werte)){st=Object.assign(st,s);if(!st.rg)st.rg={}}}catch(e){}
+const fmt=v=>v.toFixed(3).replace('.',',');
+const utc=()=>new Date().toISOString().replace(/\.\d+Z$/,'Z');
+
+// ---------- Öffnungen ----------
+const FENSTERARTEN=[
+  ['fest','Festverglasung'],['1fluegel','1 Flügel'],['2fluegel','2 Flügel'],
+  ['1fluegel_oberlicht','1 Flügel + Oberlicht fest'],
+  ['2fluegel_oberlicht','2 Flügel + Oberlicht fest'],['sonstiges','Sonstiges']
+];
+const TUERARTEN=[
+  ['1fluegel','1 Flügel'],['2fluegel','2 Flügel'],['zarge','Kein Flügel (nur Zarge)'],['schiebe','Schiebetür']
+];
+const JA_NEIN=[['ja','Ja'],['nein','Nein']];
+const BAND=[['links','Links'],['rechts','Rechts']];
+const fenster=o=>o.typ==='Fenster';
+const artVon=o=>o.art||'';
+const hatOberlicht=o=>artVon(o).endsWith('_oberlicht');
+const einFluegel=o=>artVon(o).startsWith('1fluegel');
+const zweiFluegel=o=>artVon(o).startsWith('2fluegel');
+const drehTuer=o=>o.art==='1fluegel'||o.art==='2fluegel';
+const oeffnungsname=o=>o.typ+' '+o.nr+' (Wand '+o.wand+')';
+const anzahlSchritt=s=>s.art==='Stufen Anzahl';
+
+function wahlGruppen(o){
+  if(fenster(o)){
+    const gruppen=[['art','Art',FENSTERARTEN]];
+    if(o.art&&o.art!=='fest')gruppen.push(['oeffnet','Öffnet',[['innen','Nach innen'],['aussen','Nach außen']]]);
+    if(einFluegel(o))gruppen.push(['band','Band (Scharnier), von der Raumseite aus gesehen',BAND]);
+    return gruppen;
+  }
+  const gruppen=[['art','Art',TUERARTEN],['seitenteil','Festes Seitenteil',JA_NEIN],['aussentuer','Außentür',JA_NEIN]];
+  if(drehTuer(o)){
+    gruppen.push(['oeffnet','Öffnet',[['innen','In den Raum'],['aussen','Aus dem Raum']]]);
+    gruppen.push(['band','Band (Scharnier), von der Raumseite aus gesehen',BAND]);
+  }
+  if(o.art&&o.art!=='zarge')gruppen.push(['abschliessbar','Abschließbar',JA_NEIN]);
+  return gruppen;
+}
+
+function renderOeffnung(o){
+  const panel=$('oeffnung');
+  panel.hidden=!o;
+  if(!o)return;
+  const vorher=$('oeffnungWahl').contains(document.activeElement)?document.activeElement.dataset:null;
+  $('oeffnungTitel').textContent=oeffnungsname(o);
+  $('oeffnungWahl').innerHTML=wahlGruppen(o).map(([feld,titel,optionen])=>
+    `<fieldset><legend>${titel}</legend><div class="row">${optionen.map(([wert,label])=>
+      `<button type="button" class="wahl" data-feld="${feld}" data-wert="${wert}" aria-pressed="${o[feld]===wert}">${label}</button>`
+    ).join('')}</div></fieldset>`
+  ).join('');
+  if(vorher)$('oeffnungWahl').querySelector(`[data-feld="${vorher.feld}"][data-wert="${vorher.wert}"]`)?.focus({preventScroll:true});
+  const form=$('oeffnungForm');
+  form.hidden=!(fenster(o)&&o.art==='sonstiges');
+  if(form.dataset.name!==oeffnungsname(o)||form.dataset.raum!==st.raum||form.hidden)$('oeffnungText').value='';
+  form.dataset.name=oeffnungsname(o);form.dataset.raum=st.raum;
+  $('oeffnungText').placeholder=o.text||'Fensterart beschreiben';
+}
+
+function extraMasse(o,hinzu){
+  if(fenster(o)){
+    if(einFluegel(o))hinzu('Flügelbreite','Breite des beweglichen Flügels.');
+    if(zweiFluegel(o)){
+      hinzu('Flügelbreite links','Linker Flügel, von der Raumseite aus gesehen.');
+      hinzu('Flügelbreite rechts','Rechter Flügel, von der Raumseite aus gesehen.');
+    }
+    if(hatOberlicht(o))hinzu('Oberlichthöhe','Höhe des festen Oberlichts.');
+    hinzu('Laibung innen','Von der inneren Wandfläche bis zum Rahmen messen.');
+    hinzu('Rahmentiefe','Tiefe des Fensterrahmens messen.');
+    hinzu('Laibung außen','Vom Rahmen bis zur äußeren Wandfläche messen.');
+    hinzu('Fensterbank-Überstand innen','Optional: Überstand vor der inneren Wandfläche.',true);
+    hinzu('Fensterbank-Überstand außen','Optional: Überstand vor der äußeren Wandfläche.',true);
+    return;
+  }
+  if(drehTuer(o)||o.art==='schiebe'){
+    if(zweiFluegel(o)){
+      hinzu('Blattbreite links','Linkes Türblatt, von der Raumseite aus gesehen.');
+      hinzu('Blattbreite rechts','Rechtes Türblatt, von der Raumseite aus gesehen.');
+    }else hinzu('Blattbreite','Breite des Türblatts.');
+  }
+  if(o.seitenteil==='ja')hinzu('Seitenteil-Breite','Breite des festen Seitenteils.');
+  if(o.aussentuer==='ja'){
+    hinzu('Stufen Anzahl','Anzahl der Stufen außen als ganze Zahl eintippen.');
+    if(wertVon('Stufen Anzahl',oeffnungsname(o))?.m!==0){
+      hinzu('Stufenhöhe','Höhe einer Stufe außen.');
+      hinzu('Stufentiefe','Tiefe einer Stufe außen.');
+    }
+  }
+}
+
+// ---------- Rundgang ----------
+function rg(){const r=st.raum;if(!st.rg[r])st.rg[r]={waende:4,oeff:[],frei:[],akt:null};return st.rg[r]}
+function schritte(){
+  const g=rg(),out=[];
+  for(let i=1;i<=g.waende;i++){
+    out.push({art:'Raumhöhe',bez:'Ecke '+i,tipp:'Laser flach auf den Boden, ca. 30 cm von beiden Wänden, nach oben messen.',wand:i});
+    const j=i%g.waende+1;
+    out.push({art:'Wandlänge',bez:'Wand '+i+' (Ecke '+i+'→'+j+')',tipp:'Hinterkante flach an Wand bei Ecke '+i+', auf ca. 1 m Höhe, zur Ecke '+j+' messen.',wand:i});
+    g.oeff.filter(o=>o.wand===i).forEach(o=>{
+      const n=oeffnungsname(o);
+      if(o.typ==='Heizkörper'){
+        out.push({art:'Heizkörper Abstand',bez:n+' ab Ecke '+i,tipp:'Von Ecke '+i+' bis zur nächsten Seitenkante des Heizkörpers messen.',wand:i});
+        out.push({art:'Heizkörper Breite',bez:n,tipp:'Breite von Seitenkante zu Seitenkante.',wand:i});
+        out.push({art:'Heizkörper Höhe',bez:n,tipp:'Höhe von Unterkante bis Oberkante Heizkörper.',wand:i});
+        out.push({art:'Heizkörper Bodenabstand',bez:n,tipp:'Einbauhöhe: Laser flach auf den Boden unter den Heizkörper, bis Unterkante messen.',wand:i});
+        out.push({art:'Heizkörper Bautiefe',bez:n,tipp:'Tiefe von Vorderseite bis Rückseite (Zollstock, von Hand eintragen). Typ-Schild/Foto: z. B. „Typ 22“.',wand:i});
+        out.push({art:'Heizkörper Wandabstand',bez:n,tipp:'Abstand Wand bis Rückseite Heizkörper (Zollstock, von Hand eintragen).',wand:i});
+        return;
+      }
+      const hinzu=(art,tipp,optional=false,bez=n)=>out.push({art,bez,tipp,wand:i,oeff:o,optional});
+      hinzu(o.typ+' Abstand','Von Ecke '+i+' bis zur Kante der Öffnung (Laibung) messen.',false,n+' ab Ecke '+i);
+      hinzu(o.typ+' Breite','Lichte Breite, Laibung zu Laibung.');
+      hinzu(o.typ+' Höhe',fenster(o)?'Lichte Höhe, Fensterbank bis Sturz.':'Lichte Höhe, Boden bis Sturz.');
+      if(fenster(o))hinzu('Brüstung','Brüstungshöhe = fertiger Fußboden bis Oberkante der INNEREN Fensterbank (nur diese eine).');
+      hinzu(o.typ+' Laibung','Wandstärke an dieser Öffnung: quer durch die Laibung, innen bis außen.');
+      extraMasse(o,hinzu);
+    });
+  }
+  if(g.waende===4){
+    out.push({art:'Diagonale 1',bez:'Ecke 1→3',tipp:'Hinterkante in Ecke 1 setzen, auf Ecke 3 zielen. +22,5 mm werden automatisch addiert.',diag:true,wand:4});
+    out.push({art:'Diagonale 2',bez:'Ecke 2→4',tipp:'Hinterkante in Ecke 2 setzen, auf Ecke 4 zielen. +22,5 mm werden automatisch addiert.',diag:true,wand:4});
+  }else{
+    for(let i=3;i<=g.waende;i++)out.push({art:'Diagonale',bez:'Ecke 1→'+i,tipp:'Hinterkante in Ecke 1 setzen, auf Ecke '+i+' zielen. +22,5 mm werden automatisch addiert.',diag:true,wand:g.waende});
+  }
+  g.frei.forEach(f=>out.push({art:'Sonstiges',bez:f,tipp:'Freier Wert.',wand:null}));
+  return out;
+}
+const key=s=>s.art+'|'+s.bez;
+function wertVon(art,bez){const f=st.werte.filter(x=>x.raum===st.raum&&x.art===art&&x.bez===bez);return f.length?f[f.length-1]:null}
+const offen=s=>!s.optional&&!wertVon(s.art,s.bez);
+const anzeigeWert=x=>anzahlSchritt(x)?String(x.m):fmt(x.m)+' m';
+function aktSchritt(){
+  const s=schritte(),g=rg();
+  let k=g.akt?s.findIndex(x=>key(x)===g.akt):-1;
+  if(k<0)k=s.findIndex(offen);
+  return {s,k};
+}
+function weiter(){
+  const {s,k}=aktSchritt(),g=rg();
+  for(let n=1;n<=s.length;n++){const x=s[(k+n)%s.length];if(offen(x)){g.akt=key(x);return}}
+  g.akt=null; // alles gemessen
+}
+function renderRundgang(){
+  const {s,k}=aktSchritt(),cur=s[k],zaehlen=cur&&anzahlSchritt(cur);
+  $('jetzt').textContent=cur?cur.bez+' – '+cur.art:'Raum vollständig gemessen ✓';
+  $('jetztTipp').textContent=cur?cur.tipp:'Zum Nachmessen einen Schritt antippen.';
+  $('hand').inputMode=zaehlen?'numeric':'decimal';
+  $('hand').placeholder=zaehlen?'Anzahl, z. B. 2':'Wert von Hand in m, z. B. 3,457';
+  $('schritte').innerHTML=s.map((x,i)=>{const w=wertVon(x.art,x.bez);return `<li tabindex="0" role="button" aria-pressed="${i===k}" data-k="${esc(key(x))}" class="${i===k?'akt':''}${w?' fertig':''}"><span class="h">${esc(x.bez)} – ${esc(x.art)}${x.optional?' (optional)':''}</span><span class="w">${w?anzeigeWert(w):''}</span></li>`}).join('');
+  renderOeffnung(cur?.oeff);
+  renderPruef();
+}
+function wandVonAkt(){const {s,k}=aktSchritt();const x=s[k]||s[s.length-1];return x&&x.wand?Math.min(x.wand,rg().waende):1}
+
+// ---------- Prüfung ----------
+function renderPruef(){
+  const g=rg();if(g.waende!==4){$('pruef').className='mute';$('pruef').textContent='Prüfung nur für Räume mit 4 Wänden. Werte werden trotzdem gespeichert.';return}
+  const W=i=>{const s=schritte().find(x=>x.art==='Wandlänge'&&x.bez.startsWith('Wand '+i+' '));const w=s&&wertVon(s.art,s.bez);return w?w.m:null};
+  const D=n=>{const w=wertVon('Diagonale '+n,n===1?'Ecke 1→3':'Ecke 2→4');return w?w.m:null};
+  const w1=W(1),w2=W(2),w3=W(3),w4=W(4),d1=D(1),d2=D(2);
+  const k=v=>Math.abs(v)<=5?'ok':Math.abs(v)<=20?'warn':'bad';
+  const z=[];
+  if(w1!=null&&w3!=null){const a=(w1-w3)*1000;z.push(`Wand 1 / Wand 3: ${fmt(w1)} / ${fmt(w3)} m → Unterschied <span class="${k(a)}">${a.toFixed(0)} mm</span>`)}
+  if(w2!=null&&w4!=null){const a=(w2-w4)*1000;z.push(`Wand 2 / Wand 4: ${fmt(w2)} / ${fmt(w4)} m → Unterschied <span class="${k(a)}">${a.toFixed(0)} mm</span>`)}
+  if(d1!=null&&w1!=null&&w2!=null){const a=(d1-Math.hypot(w1,w2))*1000;z.push(`Diagonale 1: ${fmt(d1)} m, rechtwinklig erwartet ${fmt(Math.hypot(w1,w2))} m → <span class="${k(a)}">${a>=0?'+':''}${a.toFixed(0)} mm</span>`)}
+  if(d2!=null&&w2!=null&&w3!=null){const a=(d2-Math.hypot(w2,w3))*1000;z.push(`Diagonale 2: ${fmt(d2)} m, rechtwinklig erwartet ${fmt(Math.hypot(w2,w3))} m → <span class="${k(a)}">${a>=0?'+':''}${a.toFixed(0)} mm</span>`)}
+  if(d1!=null&&d2!=null){const a=(d1-d2)*1000;z.push(`Diagonale 1 – Diagonale 2: <span class="${k(a)}">${a.toFixed(0)} mm</span>`)}
+  if(!z.length){$('pruef').className='mute';$('pruef').textContent='Erscheint, sobald Wände und Diagonalen gemessen sind.';return}
+  $('pruef').className='';$('pruef').innerHTML=z.join('<br>')+'<div class="mute">Grün bis 5 mm, gelb bis 20 mm, rot darüber. Rot heißt: Raum ist schief oder nachmessen – beides ist eine Information.</div>';
+}
+
+// ---------- Liste / Eintragen ----------
+function renderRaeume(){$('raum').innerHTML=st.raeume.map(r=>`<option${r===st.raum?' selected':''}>${esc(r)}</option>`).join('')}
+function renderListe(){
+  const w=st.werte;$('anz').textContent='('+w.length+')';
+  $('liste').innerHTML=w.slice().reverse().map(x=>`<tr><td>${x.nr}</td><td>${esc(x.raum)}</td><td>${esc(x.art)}</td><td>${esc(x.bez)}</td><td class="n">${anzeigeWert(x)}${x.korr_mm?'<span class="mute"> (+'+String(x.korr_mm).replace('.',',')+' mm)</span>':''}</td><td>${x.quelle==='laser'?'Laser':'Hand'}</td><td><button class="d" data-del="${x.nr}" style="min-height:36px">✕</button></td></tr>`).join('');
+  renderRundgang();
+}
+function eintragen(roh,quelle){
+  const {s,k}=aktSchritt(),cur=s[k];if(!cur){log('Kein Schritt aktiv');return}
+  const zaehlen=anzahlSchritt(cur);
+  if(zaehlen?quelle!=='hand'||!Number.isSafeInteger(roh)||roh<0:!(roh>0&&roh<100)&&!(cur.optional&&roh===0)){
+    log('Wert ignoriert: '+roh);
+    if(zaehlen&&quelle==='laser')$('jetztTipp').textContent='Stufenanzahl von Hand eintippen.';
+    return false;
+  }
+  const korr=cur.diag?ECK_KORR_MM:0;
+  const m=zaehlen?roh:Math.round((roh+korr/1000)*1000)/1000;
+  const nr=(st.werte.reduce((a,x)=>Math.max(a,x.nr),0))+1;
+  const e={nr,raum:st.raum,art:cur.art,bez:cur.bez,m,roh:zaehlen?roh:Math.round(roh*1000)/1000,korr_mm:korr,quelle,utc:utc()};
+  if(cur.oeff)e.oeff={...cur.oeff};
+  st.werte.push(e);
+  $('letzter').textContent=anzeigeWert(e);
+  $('letzterInfo').textContent=`#${nr} · ${e.raum} · ${e.bez} – ${e.art} · ${quelle==='laser'?'vom Laser':'von Hand'}${korr?' · Rohwert '+fmt(e.roh)+' m + '+String(korr).replace('.',',')+' mm Eckkorrektur':''}`;
+  weiter();save();renderListe();
+  const nx=aktSchritt(),n=nx.s[nx.k];
+  bestaetigen(e.bez+' – '+e.art+' = '+anzeigeWert(e),n?'Nächster Schritt: '+n.bez+' – '+n.art:'Raum fertig – Prüfung ansehen, dann CSV teilen',true);
+  return true;
+}
+function bestaetigen(text,zusatz='',messwert=false){
+  const o=$('ok');
+  o.innerHTML='✓ Gespeichert: '+esc(text)+(zusatz?'<small>'+esc(zusatz)+'</small>':'');
+  o.classList.add('on');$('letzter').classList.toggle('neu',messwert);
+  clearTimeout(window._okT);window._okT=setTimeout(()=>{o.classList.remove('on');$('letzter').classList.remove('neu')},3500);
+}
+
+// ---------- Bluetooth ----------
+function onData(ev){
+  const v=new Uint8Array(ev.target.value.buffer);
+  const hex=[...v].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+  if(v.length>=11&&v[0]===0xC0&&v[1]===0x55&&v[2]===0x10&&v[3]===0x06){
+    log('Messwert: '+hex);
+    const m=new DataView(v.buffer,v.byteOffset+7,4).getFloat32(0,true);
+    const now=Date.now();if(hex===lastSig&&now-lastT<1500){log('Doppelt ignoriert');return}
+    lastSig=hex;lastT=now;eintragen(m,'laser');
+  }else log('Status: '+hex);
+}
+function setSt(on,t){$('st').className='st'+(on?' on':'');$('stTxt').textContent=t}
+async function senden(bytes,was){
+  if(!ch){log('Nicht verbunden – nichts gesendet');return}
+  const hex=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+  try{if(ch.writeValueWithResponse)await ch.writeValueWithResponse(bytes);else await ch.writeValue(bytes);log(was+' gesendet: '+hex);return}
+  catch(e){log(was+' mit Bestätigung fehlgeschlagen: '+e.message)}
+  try{await ch.writeValueWithoutResponse(bytes);log(was+' gesendet (ohne Bestätigung): '+hex)}catch(e){log(was+' fehlgeschlagen: '+e.message)}
+}
+async function verbinden(){
+  if(!navigator.bluetooth){$('hinweis').style.display='block';return}
+  try{
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SVC_ALT,SVC]});log('Gewählt: '+(dev.name||'(ohne Namen)')+' · '+dev.id);
+    dev.addEventListener('gattserverdisconnected',()=>{setSt(false,'Verbindung getrennt');ch=null;log('getrennt')});
+    setSt(false,'Verbinde mit '+(dev.name||'Laser')+' …');
+    const g=await dev.gatt.connect();let sv=null,cu=null;for(const [a,b] of [[SVC_ALT,CHR_ALT],[SVC,CHR]]){try{sv=await g.getPrimaryService(a);cu=b;log('Dienst gefunden: '+a);break}catch(e){}}
+    if(!sv){const all=await g.getPrimaryServices().catch(()=>[]);log('Kein Bosch-Messdienst. Dienste: '+all.map(x=>x.uuid).join(', '));throw new Error('Falsches Gerät gewählt – bitte „Bosch GLM50C …“ antippen')}
+    ch=await sv.getCharacteristic(cu);ch.addEventListener('characteristicvaluechanged',onData);await ch.startNotifications();log('Benachrichtigungen an');
+    await senden(AN,'Einschaltbefehl');
+    setSt(true,'Verbunden: '+(dev.name||'Laser')+' – jetzt am Laser messen');
+  }catch(e){setSt(false,'Nicht verbunden');log('Fehler: '+e.message)}
+}
+function trennen(){try{if(dev&&dev.gatt.connected)dev.gatt.disconnect()}catch(e){}ch=null;setSt(false,'Nicht verbunden')}
+
+// ---------- CSV ----------
+function oeffnungsfelder(o){
+  if(!o)return ['','','','','','',''];
+  const passt=new Set(wahlGruppen(o).map(([feld])=>feld));
+  return [fenster(o)?'fenster':'tuer',artVon(o),passt.has('oeffnet')?o.oeffnet||'':'',
+    passt.has('band')?o.band||'':'',passt.has('abschliessbar')?o.abschliessbar||'':'',
+    o.seitenteil==='ja'?'ja':'nein',hatOberlicht(o)?'ja':'nein'];
+}
+function csv(){
+  const h='mass_id;raum;massart;bezeichnung;wert_m;wert_mm;quelle;messmittel;genauigkeit_mm;zeit_utc;rohwert_m;eckkorrektur_mm;oeffnung;art;oeffnet;band;abschliessbar;seitenteil;oberlicht';
+  const mitMessung=new Set();
+  const zeilen=st.werte.map(x=>{
+    const o=(st.rg[x.raum]?.oeff||[]).find(o=>o.typ!=='Heizkörper'&&
+      (x.bez===oeffnungsname(o)||x.bez===oeffnungsname(o)+' ab Ecke '+o.wand))||x.oeff;
+    if(o)mitMessung.add(o);
+    const zaehlen=anzahlSchritt(x),laser=x.quelle==='laser';
+    return [x.nr,x.raum,x.art,x.bez,zaehlen?x.m:fmt(x.m),zaehlen?'':Math.round(x.m*1000),
+      x.quelle,laser?'Bosch GLM 50 C':'Hand',laser?'1,5':'',x.utc,
+      zaehlen?'':fmt(x.roh!=null?x.roh:x.m),String(x.korr_mm||0).replace('.',','),...oeffnungsfelder(o)];
+  });
+  let nr=st.werte.reduce((max,x)=>Math.max(max,x.nr),0);
+  for(const [raum,g] of Object.entries(st.rg)){
+    for(const o of g.oeff){
+      if(!o.geaendert)continue;
+      const beschreibung=o.art==='sonstiges'&&o.text;
+      if(!beschreibung&&mitMessung.has(o))continue;
+      const bez=oeffnungsname(o)+(beschreibung?' – '+beschreibung:'');
+      zeilen.push([++nr,raum,beschreibung?'Öffnungsart Freitext':'Öffnung',bez,'','','hand','','',
+        o.geaendert,'','',...oeffnungsfelder(o)]);
+    }
+  }
+  const escapeCsv=c=>{c=String(c);return /[;"\r\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};
+  return [h,...zeilen.map(z=>z.map(escapeCsv).join(';'))].join('\n');
+}
+const dname=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `aufmass_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.csv`};
+const blob=()=>new Blob(['﻿'+csv()],{type:'text/csv'});
+async function teilen(){
+  if(!st.werte.length&&!Object.values(st.rg).some(g=>g.oeff.some(o=>o.geaendert))){$('expInfo').textContent='Noch keine Werte.';return}
+  const n=dname(),f=new File([blob()],n,{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:n});$('expInfo').textContent='Geteilt: '+n}catch(e){$('expInfo').textContent='Teilen abgebrochen.'}}
+  else{laden();$('expInfo').textContent='Teilen nicht möglich – Datei wurde stattdessen geladen.'}
+}
+function laden(){const a=document.createElement('a');a.href=URL.createObjectURL(blob());a.download=dname();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+async function kopie(){try{await navigator.clipboard.writeText(csv());$('expInfo').textContent='CSV in der Zwischenablage.'}catch(e){$('expInfo').textContent='Kopieren nicht erlaubt.'}}
+
+// ---------- Ereignisse ----------
+$('bVerb').onclick=verbinden;$('bTrenn').onclick=trennen;
+$('bErneut').onclick=()=>senden(AN,'Einschaltbefehl');
+$('bAusl').onclick=()=>senden(AUSL,'Auslösebefehl');
+$('bHex').onclick=()=>{const t=$('hexIn').value.replace(/[^0-9a-fA-F]/g,'');if(!t||t.length%2){log('Hex ungültig');return}senden(new Uint8Array(t.match(/../g).map(x=>parseInt(x,16))),'Befehl')};
+$('raum').onchange=e=>{st.raum=e.target.value;save();renderListe()};
+$('bRaumNeu').onclick=()=>{const n=$('raumNeu').value.trim();if(!n)return;if(!st.raeume.includes(n))st.raeume.push(n);st.raum=n;$('raumNeu').value='';save();renderRaeume();renderListe()};
+$('schritte').onclick=e=>{
+  const li=e.target.closest('li');
+  if(!li)return;
+  const hatteFokus=document.activeElement===li;
+  rg().akt=li.dataset.k;save();renderRundgang();
+  if(hatteFokus)$('schritte').querySelector('.akt')?.focus({preventScroll:true});
+};
+$('schritte').onkeydown=e=>{
+  if(e.target.matches('li')&&(e.key==='Enter'||e.key===' ')){
+    e.preventDefault();e.target.click();
+  }
+};
+$('bHand').onclick=()=>{
+  const hand=$('hand'),text=hand.value.trim(),v=Number(text.replace(',','.'));
+  if(text&&Number.isFinite(v)&&eintragen(v,'hand'))hand.value='';
+};
+$('hand').onkeydown=e=>{if(e.key==='Enter')$('bHand').click()};
+function oeffnung(typ){
+  const g=rg(),w=wandVonAkt();
+  const nummern=g.oeff.filter(o=>o.typ===typ).map(o=>o.nr);
+  for(const x of st.werte){
+    if(x.raum!==st.raum||!x.bez.startsWith(typ+' '))continue;
+    const nr=parseInt(x.bez.slice(typ.length+1),10);
+    if(Number.isSafeInteger(nr))nummern.push(nr);
+  }
+  const o={typ,wand:w,nr:Math.max(0,...nummern)+1};
+  g.oeff.push(o);g.akt=key({art:typ+' Abstand',bez:oeffnungsname(o)+' ab Ecke '+w});
+  save();renderRundgang();
+  if(typ!=='Heizkörper')$('oeffnung').scrollIntoView({block:'nearest'});
+}
+$('bTuer').onclick=()=>oeffnung('Tür');$('bHeiz').onclick=()=>oeffnung('Heizkörper');$('bFenster').onclick=()=>oeffnung('Fenster');
+$('oeffnungWahl').onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const {s,k}=aktSchritt(),cur=s[k],o=cur?.oeff;
+  if(!o)return;
+  const {feld,wert}=b.dataset;
+  o[feld]=wert;o.geaendert=utc();
+  if(!schritte().some(x=>key(x)===key(cur)))rg().akt=key({art:o.typ+' Breite',bez:oeffnungsname(o)});
+  save();renderRundgang();
+  const gruppe=b.closest('fieldset').querySelector('legend').textContent;
+  bestaetigen(oeffnungsname(o)+' – '+gruppe+' = '+b.textContent);
+};
+$('oeffnungForm').onsubmit=e=>{
+  e.preventDefault();
+  const {s,k}=aktSchritt(),o=s[k]?.oeff,hand=$('oeffnungText'),text=hand.value.trim();
+  if(o?.art!=='sonstiges'||!text)return;
+  o.text=text;o.geaendert=utc();hand.value='';
+  save();renderRundgang();
+  bestaetigen(oeffnungsname(o)+' – Art = '+text);
+};
+$('bWand').onclick=()=>{const g=rg();if(g.waende<12){g.waende++;g.akt=null;save();renderRundgang()}};
+$('bWandWeg').onclick=()=>{const g=rg();if(g.waende>3){g.waende--;g.oeff=g.oeff.filter(o=>o.wand<=g.waende);g.akt=null;save();renderRundgang()}};
+$('bFrei').onclick=()=>{const b=$('freiBez').value.trim();if(!b)return;const g=rg();if(!g.frei.includes(b))g.frei.push(b);g.akt=key({art:'Sonstiges',bez:b});$('freiBez').value='';save();renderRundgang()};
+$('liste').onclick=e=>{const n=e.target.dataset.del;if(n==null)return;st.werte=st.werte.filter(x=>x.nr!=n);save();renderListe()};
+$('bUndo').onclick=()=>{st.werte.pop();save();renderListe()};
+$('bAlles').onclick=()=>{const b=$('bAlles');if(b.dataset.sicher){st.werte=[];st.rg={};delete b.dataset.sicher;b.textContent='Alle Werte löschen';save();renderListe()}else{b.dataset.sicher=1;b.textContent='Wirklich alle löschen? Nochmal tippen';setTimeout(()=>{delete b.dataset.sicher;b.textContent='Alle Werte löschen'},4000)}};
+$('bTeilen').onclick=teilen;$('bLaden').onclick=laden;$('bKopie').onclick=kopie;
+if(!navigator.bluetooth)$('hinweis').style.display='block';
+renderRaeume();renderListe();
+}
+</script>
+</body>
+</html>

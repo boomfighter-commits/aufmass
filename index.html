@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aufmaß Wurzbach</title>
 <style>
-/* Messseite GLM 50 C – Aufmaß – v8 „Rundgang“ + Bestätigung + Heizkörper 3D, ohne Passwort
+/* Messseite GLM 50 C – Aufmaß – v9 mit Fenster- und Türangaben, ohne Passwort
    Ablauf je Raum: Ecke 1 Höhe → Wand 1 → (Öffnungen) → Ecke 2 Höhe → Wand 2 … → Diagonalen.
    Ecke 1 = Ecke neben der Tür, dann im Uhrzeigersinn. Wand i läuft von Ecke i zu Ecke i+1.
    Diagonalen: Gerät mit der Hinterkante in die Ecke gesetzt → +22,5 mm automatisch
@@ -19,6 +19,12 @@ h1{font-size:24px;margin:4px 0 12px}h2{font-size:18px;margin:0 0 10px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button,select,input{font:inherit;font-size:17px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px}
 button{cursor:pointer}button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button.d{color:var(--bad)}
+.wahl[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#oeffnung{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:9px}
+#oeffnung fieldset{margin:8px 0 0;padding:0;border:0}
+#oeffnung legend{font-weight:600;margin-bottom:4px;padding:0}
+#oeffnungForm{margin-top:8px}
+#oeffnungForm[hidden]{display:none}
 input,select{flex:1 1 140px}
 .big{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0}
 .jetzt{font-size:22px;font-weight:700;margin:4px 0}
@@ -31,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 pre{font-size:12px;max-height:160px;overflow:auto;background:var(--bg);padding:8px;border-radius:8px}
 #hinweis{display:none}
 .schritte{list-style:none;margin:8px 0 0;padding:0;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:9px}
-.schritte li{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.schritte li{display:flex;min-height:44px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
 .schritte li:last-child{border-bottom:0}
 .schritte li.akt{background:var(--acc);color:#fff}
 .schritte li .w{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -40,7 +46,7 @@ pre{font-size:12px;max-height:160px;overflow:auto;background:var(--bg);padding:8
 </style>
 </head>
 <body>
-<h1>Aufmaß Wurzbach · GLM 50 C <span class="mute">v8</span></h1>
+<h1>Aufmaß Wurzbach · GLM 50 C <span class="mute">v9</span></h1>
 
 <div id="ok" role="status" aria-live="polite"></div>
 <div class="card" id="hinweis"><b class="bad">Dieser Browser kann kein Bluetooth.</b> Bitte die Seite in der App <b>Bluefy</b> öffnen. Werte lassen sich unten trotzdem von Hand eintragen.</div>
@@ -65,12 +71,20 @@ pre{font-size:12px;max-height:160px;overflow:auto;background:var(--bg);padding:8
   <div class="mute" id="jetztTipp"></div>
   <div class="big" id="letzter">– m</div>
   <div class="mute" id="letzterInfo">Noch kein Messwert.</div>
-  <div class="row" style="margin-top:8px"><input id="hand" inputmode="decimal" placeholder="Wert von Hand in m, z. B. 3,457"><button id="bHand">Eintragen</button></div>
+  <div class="row" style="margin-top:8px"><input id="hand" inputmode="decimal" aria-label="Messwert von Hand" placeholder="Wert von Hand in m, z. B. 3,457"><button id="bHand">Eintragen</button></div>
   <div class="row" style="margin-top:8px">
     <button id="bTuer">+ Tür in dieser Wand</button><button id="bFenster">+ Fenster in dieser Wand</button>
     <button id="bHeiz">+ Heizkörper an dieser Wand</button>
     <button id="bWand">+ Wand</button><button id="bWandWeg">− Wand</button>
   </div>
+  <section id="oeffnung" aria-labelledby="oeffnungTitel" hidden>
+    <h2 id="oeffnungTitel"></h2>
+    <div id="oeffnungWahl"></div>
+    <form class="row" id="oeffnungForm" hidden>
+      <input id="oeffnungText" aria-label="Beschreibung der Fensterart" placeholder="Fensterart beschreiben">
+      <button>Beschreibung speichern</button>
+    </form>
+  </section>
   <div class="row" style="margin-top:8px"><input id="freiBez" placeholder="Freier Wert, z. B. Steckdose Höhe Wand 2"><button id="bFrei">Als Nächstes messen</button></div>
   <ul class="schritte" id="schritte"></ul>
   <div class="mute" style="margin-top:6px">Schritt antippen = diesen als Nächstes messen (auch zum Nachmessen).</div>
@@ -84,7 +98,7 @@ pre{font-size:12px;max-height:160px;overflow:auto;background:var(--bg);padding:8
 <div class="card">
   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Messwerte <span class="mute" id="anz"></span></h2>
   <div class="row"><button id="bUndo">Letzten löschen</button></div></div>
-  <div class="scroll"><table><thead><tr><th>#</th><th>Raum</th><th>Maßart</th><th>Bezeichnung</th><th>Wert m</th><th>Quelle</th><th></th></tr></thead><tbody id="liste"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Raum</th><th>Maßart</th><th>Bezeichnung</th><th>Wert</th><th>Quelle</th><th></th></tr></thead><tbody id="liste"></tbody></table></div>
 </div>
 
 <div class="card">
@@ -118,6 +132,92 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.
 const fmt=v=>v.toFixed(3).replace('.',',');
 const utc=()=>new Date().toISOString().replace(/\.\d+Z$/,'Z');
 
+// ---------- Öffnungen ----------
+const FENSTERARTEN=[
+  ['fest','Festverglasung'],['1fluegel','1 Flügel'],['2fluegel','2 Flügel'],
+  ['1fluegel_oberlicht','1 Flügel + Oberlicht fest'],
+  ['2fluegel_oberlicht','2 Flügel + Oberlicht fest'],['sonstiges','Sonstiges']
+];
+const TUERARTEN=[
+  ['1fluegel','1 Flügel'],['2fluegel','2 Flügel'],['zarge','Kein Flügel (nur Zarge)'],['schiebe','Schiebetür']
+];
+const JA_NEIN=[['ja','Ja'],['nein','Nein']];
+const BAND=[['links','Links'],['rechts','Rechts']];
+const fenster=o=>o.typ==='Fenster';
+const artVon=o=>o.art||'';
+const hatOberlicht=o=>artVon(o).endsWith('_oberlicht');
+const einFluegel=o=>artVon(o).startsWith('1fluegel');
+const zweiFluegel=o=>artVon(o).startsWith('2fluegel');
+const drehTuer=o=>o.art==='1fluegel'||o.art==='2fluegel';
+const oeffnungsname=o=>o.typ+' '+o.nr+' (Wand '+o.wand+')';
+const anzahlSchritt=s=>s.art==='Stufen Anzahl';
+
+function wahlGruppen(o){
+  if(fenster(o)){
+    const gruppen=[['art','Art',FENSTERARTEN]];
+    if(o.art&&o.art!=='fest')gruppen.push(['oeffnet','Öffnet',[['innen','Nach innen'],['aussen','Nach außen']]]);
+    if(einFluegel(o))gruppen.push(['band','Band (Scharnier), von der Raumseite aus gesehen',BAND]);
+    return gruppen;
+  }
+  const gruppen=[['art','Art',TUERARTEN],['seitenteil','Festes Seitenteil',JA_NEIN],['aussentuer','Außentür',JA_NEIN]];
+  if(drehTuer(o)){
+    gruppen.push(['oeffnet','Öffnet',[['innen','In den Raum'],['aussen','Aus dem Raum']]]);
+    gruppen.push(['band','Band (Scharnier), von der Raumseite aus gesehen',BAND]);
+  }
+  if(o.art&&o.art!=='zarge')gruppen.push(['abschliessbar','Abschließbar',JA_NEIN]);
+  return gruppen;
+}
+
+function renderOeffnung(o){
+  const panel=$('oeffnung');
+  panel.hidden=!o;
+  if(!o)return;
+  const vorher=$('oeffnungWahl').contains(document.activeElement)?document.activeElement.dataset:null;
+  $('oeffnungTitel').textContent=oeffnungsname(o);
+  $('oeffnungWahl').innerHTML=wahlGruppen(o).map(([feld,titel,optionen])=>
+    `<fieldset><legend>${titel}</legend><div class="row">${optionen.map(([wert,label])=>
+      `<button type="button" class="wahl" data-feld="${feld}" data-wert="${wert}" aria-pressed="${o[feld]===wert}">${label}</button>`
+    ).join('')}</div></fieldset>`
+  ).join('');
+  if(vorher)$('oeffnungWahl').querySelector(`[data-feld="${vorher.feld}"][data-wert="${vorher.wert}"]`)?.focus({preventScroll:true});
+  const form=$('oeffnungForm');
+  form.hidden=!(fenster(o)&&o.art==='sonstiges');
+  if(form.dataset.name!==oeffnungsname(o)||form.dataset.raum!==st.raum||form.hidden)$('oeffnungText').value='';
+  form.dataset.name=oeffnungsname(o);form.dataset.raum=st.raum;
+  $('oeffnungText').placeholder=o.text||'Fensterart beschreiben';
+}
+
+function extraMasse(o,hinzu){
+  if(fenster(o)){
+    if(einFluegel(o))hinzu('Flügelbreite','Breite des beweglichen Flügels.');
+    if(zweiFluegel(o)){
+      hinzu('Flügelbreite links','Linker Flügel, von der Raumseite aus gesehen.');
+      hinzu('Flügelbreite rechts','Rechter Flügel, von der Raumseite aus gesehen.');
+    }
+    if(hatOberlicht(o))hinzu('Oberlichthöhe','Höhe des festen Oberlichts.');
+    hinzu('Laibung innen','Von der inneren Wandfläche bis zum Rahmen messen.');
+    hinzu('Rahmentiefe','Tiefe des Fensterrahmens messen.');
+    hinzu('Laibung außen','Vom Rahmen bis zur äußeren Wandfläche messen.');
+    hinzu('Fensterbank-Überstand innen','Optional: Überstand vor der inneren Wandfläche.',true);
+    hinzu('Fensterbank-Überstand außen','Optional: Überstand vor der äußeren Wandfläche.',true);
+    return;
+  }
+  if(drehTuer(o)||o.art==='schiebe'){
+    if(zweiFluegel(o)){
+      hinzu('Blattbreite links','Linkes Türblatt, von der Raumseite aus gesehen.');
+      hinzu('Blattbreite rechts','Rechtes Türblatt, von der Raumseite aus gesehen.');
+    }else hinzu('Blattbreite','Breite des Türblatts.');
+  }
+  if(o.seitenteil==='ja')hinzu('Seitenteil-Breite','Breite des festen Seitenteils.');
+  if(o.aussentuer==='ja'){
+    hinzu('Stufen Anzahl','Anzahl der Stufen außen als ganze Zahl eintippen.');
+    if(wertVon('Stufen Anzahl',oeffnungsname(o))?.m!==0){
+      hinzu('Stufenhöhe','Höhe einer Stufe außen.');
+      hinzu('Stufentiefe','Tiefe einer Stufe außen.');
+    }
+  }
+}
+
 // ---------- Rundgang ----------
 function rg(){const r=st.raum;if(!st.rg[r])st.rg[r]={waende:4,oeff:[],frei:[],akt:null};return st.rg[r]}
 function schritte(){
@@ -127,7 +227,7 @@ function schritte(){
     const j=i%g.waende+1;
     out.push({art:'Wandlänge',bez:'Wand '+i+' (Ecke '+i+'→'+j+')',tipp:'Hinterkante flach an Wand bei Ecke '+i+', auf ca. 1 m Höhe, zur Ecke '+j+' messen.',wand:i});
     g.oeff.filter(o=>o.wand===i).forEach(o=>{
-      const n=o.typ+' '+o.nr+' (Wand '+i+')';
+      const n=oeffnungsname(o);
       if(o.typ==='Heizkörper'){
         out.push({art:'Heizkörper Abstand',bez:n+' ab Ecke '+i,tipp:'Von Ecke '+i+' bis zur nächsten Seitenkante des Heizkörpers messen.',wand:i});
         out.push({art:'Heizkörper Breite',bez:n,tipp:'Breite von Seitenkante zu Seitenkante.',wand:i});
@@ -137,11 +237,13 @@ function schritte(){
         out.push({art:'Heizkörper Wandabstand',bez:n,tipp:'Abstand Wand bis Rückseite Heizkörper (Zollstock, von Hand eintragen).',wand:i});
         return;
       }
-      out.push({art:o.typ+' Abstand',bez:n+' ab Ecke '+i,tipp:'Von Ecke '+i+' bis zur Kante der Öffnung (Laibung) messen.',wand:i});
-      out.push({art:o.typ+' Breite',bez:n,tipp:'Lichte Breite, Laibung zu Laibung.',wand:i});
-      out.push({art:o.typ+' Höhe',bez:n,tipp:o.typ==='Tür'?'Lichte Höhe, Boden bis Sturz.':'Lichte Höhe, Fensterbank bis Sturz.',wand:i});
-      if(o.typ==='Fenster')out.push({art:'Brüstung',bez:n,tipp:'Brüstungshöhe = fertiger Fußboden bis Oberkante der INNEREN Fensterbank (nur diese eine).',wand:i});
-      out.push({art:o.typ+' Laibung',bez:n,tipp:'Wandstärke an dieser Öffnung: quer durch die Laibung, innen bis außen. Fensterwand = meist Außenwand, Türwand = meist Innenwand.',wand:i});
+      const hinzu=(art,tipp,optional=false,bez=n)=>out.push({art,bez,tipp,wand:i,oeff:o,optional});
+      hinzu(o.typ+' Abstand','Von Ecke '+i+' bis zur Kante der Öffnung (Laibung) messen.',false,n+' ab Ecke '+i);
+      hinzu(o.typ+' Breite','Lichte Breite, Laibung zu Laibung.');
+      hinzu(o.typ+' Höhe',fenster(o)?'Lichte Höhe, Fensterbank bis Sturz.':'Lichte Höhe, Boden bis Sturz.');
+      if(fenster(o))hinzu('Brüstung','Brüstungshöhe = fertiger Fußboden bis Oberkante der INNEREN Fensterbank (nur diese eine).');
+      hinzu(o.typ+' Laibung','Wandstärke an dieser Öffnung: quer durch die Laibung, innen bis außen.');
+      extraMasse(o,hinzu);
     });
   }
   if(g.waende===4){
@@ -155,25 +257,30 @@ function schritte(){
 }
 const key=s=>s.art+'|'+s.bez;
 function wertVon(art,bez){const f=st.werte.filter(x=>x.raum===st.raum&&x.art===art&&x.bez===bez);return f.length?f[f.length-1]:null}
+const offen=s=>!s.optional&&!wertVon(s.art,s.bez);
+const anzeigeWert=x=>anzahlSchritt(x)?String(x.m):fmt(x.m)+' m';
 function aktSchritt(){
   const s=schritte(),g=rg();
   let k=g.akt?s.findIndex(x=>key(x)===g.akt):-1;
-  if(k<0){k=s.findIndex(x=>!wertVon(x.art,x.bez));if(k<0)k=s.length-1;g.akt=s[k]?key(s[k]):null}
+  if(k<0)k=s.findIndex(offen);
   return {s,k};
 }
 function weiter(){
   const {s,k}=aktSchritt(),g=rg();
-  for(let n=1;n<=s.length;n++){const x=s[(k+n)%s.length];if(!wertVon(x.art,x.bez)){g.akt=key(x);return}}
+  for(let n=1;n<=s.length;n++){const x=s[(k+n)%s.length];if(offen(x)){g.akt=key(x);return}}
   g.akt=null; // alles gemessen
 }
 function renderRundgang(){
-  const {s,k}=aktSchritt(),cur=s[k],alle=s.every(x=>wertVon(x.art,x.bez));
-  $('jetzt').textContent=alle?'Raum vollständig gemessen ✓':(cur?cur.bez+' – '+cur.art:'–');
-  $('jetztTipp').textContent=alle?'Zum Nachmessen einen Schritt antippen.':(cur?cur.tipp:'');
-  $('schritte').innerHTML=s.map((x,i)=>{const w=wertVon(x.art,x.bez);return `<li data-k="${esc(key(x))}" class="${i===k&&!alle?'akt':''}${w?' fertig':''}"><span class="h">${esc(x.bez)} – ${esc(x.art)}</span><span class="w">${w?fmt(w.m)+' m':''}</span></li>`}).join('');
+  const {s,k}=aktSchritt(),cur=s[k],zaehlen=cur&&anzahlSchritt(cur);
+  $('jetzt').textContent=cur?cur.bez+' – '+cur.art:'Raum vollständig gemessen ✓';
+  $('jetztTipp').textContent=cur?cur.tipp:'Zum Nachmessen einen Schritt antippen.';
+  $('hand').inputMode=zaehlen?'numeric':'decimal';
+  $('hand').placeholder=zaehlen?'Anzahl, z. B. 2':'Wert von Hand in m, z. B. 3,457';
+  $('schritte').innerHTML=s.map((x,i)=>{const w=wertVon(x.art,x.bez);return `<li tabindex="0" role="button" aria-pressed="${i===k}" data-k="${esc(key(x))}" class="${i===k?'akt':''}${w?' fertig':''}"><span class="h">${esc(x.bez)} – ${esc(x.art)}${x.optional?' (optional)':''}</span><span class="w">${w?anzeigeWert(w):''}</span></li>`}).join('');
+  renderOeffnung(cur?.oeff);
   renderPruef();
 }
-function wandVonAkt(){const {s,k}=aktSchritt();const x=s[k];return x&&x.wand?Math.min(x.wand,rg().waende):1}
+function wandVonAkt(){const {s,k}=aktSchritt();const x=s[k]||s[s.length-1];return x&&x.wand?Math.min(x.wand,rg().waende):1}
 
 // ---------- Prüfung ----------
 function renderPruef(){
@@ -196,23 +303,35 @@ function renderPruef(){
 function renderRaeume(){$('raum').innerHTML=st.raeume.map(r=>`<option${r===st.raum?' selected':''}>${esc(r)}</option>`).join('')}
 function renderListe(){
   const w=st.werte;$('anz').textContent='('+w.length+')';
-  $('liste').innerHTML=w.slice().reverse().map(x=>`<tr><td>${x.nr}</td><td>${esc(x.raum)}</td><td>${esc(x.art)}</td><td>${esc(x.bez)}</td><td class="n">${fmt(x.m)}${x.korr_mm?'<span class="mute"> (+'+String(x.korr_mm).replace('.',',')+' mm)</span>':''}</td><td>${x.quelle==='laser'?'Laser':'Hand'}</td><td><button class="d" data-del="${x.nr}" style="min-height:36px">✕</button></td></tr>`).join('');
+  $('liste').innerHTML=w.slice().reverse().map(x=>`<tr><td>${x.nr}</td><td>${esc(x.raum)}</td><td>${esc(x.art)}</td><td>${esc(x.bez)}</td><td class="n">${anzeigeWert(x)}${x.korr_mm?'<span class="mute"> (+'+String(x.korr_mm).replace('.',',')+' mm)</span>':''}</td><td>${x.quelle==='laser'?'Laser':'Hand'}</td><td><button class="d" data-del="${x.nr}" style="min-height:36px">✕</button></td></tr>`).join('');
   renderRundgang();
 }
 function eintragen(roh,quelle){
-  if(!(roh>0&&roh<100)){log('Wert ignoriert: '+roh);return}
   const {s,k}=aktSchritt(),cur=s[k];if(!cur){log('Kein Schritt aktiv');return}
+  const zaehlen=anzahlSchritt(cur);
+  if(zaehlen?quelle!=='hand'||!Number.isSafeInteger(roh)||roh<0:!(roh>0&&roh<100)&&!(cur.optional&&roh===0)){
+    log('Wert ignoriert: '+roh);
+    if(zaehlen&&quelle==='laser')$('jetztTipp').textContent='Stufenanzahl von Hand eintippen.';
+    return false;
+  }
   const korr=cur.diag?ECK_KORR_MM:0;
-  const m=Math.round((roh+korr/1000)*1000)/1000;
+  const m=zaehlen?roh:Math.round((roh+korr/1000)*1000)/1000;
   const nr=(st.werte.reduce((a,x)=>Math.max(a,x.nr),0))+1;
-  const e={nr,raum:st.raum,art:cur.art,bez:cur.bez,m,roh:Math.round(roh*1000)/1000,korr_mm:korr,quelle,utc:utc()};
+  const e={nr,raum:st.raum,art:cur.art,bez:cur.bez,m,roh:zaehlen?roh:Math.round(roh*1000)/1000,korr_mm:korr,quelle,utc:utc()};
+  if(cur.oeff)e.oeff={...cur.oeff};
   st.werte.push(e);
-  $('letzter').textContent=fmt(e.m)+' m';
+  $('letzter').textContent=anzeigeWert(e);
   $('letzterInfo').textContent=`#${nr} · ${e.raum} · ${e.bez} – ${e.art} · ${quelle==='laser'?'vom Laser':'von Hand'}${korr?' · Rohwert '+fmt(e.roh)+' m + '+String(korr).replace('.',',')+' mm Eckkorrektur':''}`;
   weiter();save();renderListe();
-  const nx=aktSchritt(),fertig=nx.s.every(x=>wertVon(x.art,x.bez)),n=fertig?null:nx.s[nx.k];
-  const o=$('ok');o.innerHTML='✓ Gespeichert: '+esc(e.bez)+' – '+esc(e.art)+' = '+fmt(e.m)+' m<small>Nächster Schritt: '+(n?esc(n.bez)+' – '+esc(n.art):'Raum fertig – Prüfung ansehen, dann CSV teilen')+'</small>';
-  o.classList.add('on');$('letzter').classList.add('neu');clearTimeout(window._okT);window._okT=setTimeout(()=>{o.classList.remove('on');$('letzter').classList.remove('neu')},3500);
+  const nx=aktSchritt(),n=nx.s[nx.k];
+  bestaetigen(e.bez+' – '+e.art+' = '+anzeigeWert(e),n?'Nächster Schritt: '+n.bez+' – '+n.art:'Raum fertig – Prüfung ansehen, dann CSV teilen',true);
+  return true;
+}
+function bestaetigen(text,zusatz='',messwert=false){
+  const o=$('ok');
+  o.innerHTML='✓ Gespeichert: '+esc(text)+(zusatz?'<small>'+esc(zusatz)+'</small>':'');
+  o.classList.add('on');$('letzter').classList.toggle('neu',messwert);
+  clearTimeout(window._okT);window._okT=setTimeout(()=>{o.classList.remove('on');$('letzter').classList.remove('neu')},3500);
 }
 
 // ---------- Bluetooth ----------
@@ -250,14 +369,43 @@ async function verbinden(){
 function trennen(){try{if(dev&&dev.gatt.connected)dev.gatt.disconnect()}catch(e){}ch=null;setSt(false,'Nicht verbunden')}
 
 // ---------- CSV ----------
+function oeffnungsfelder(o){
+  if(!o)return ['','','','','','',''];
+  const passt=new Set(wahlGruppen(o).map(([feld])=>feld));
+  return [fenster(o)?'fenster':'tuer',artVon(o),passt.has('oeffnet')?o.oeffnet||'':'',
+    passt.has('band')?o.band||'':'',passt.has('abschliessbar')?o.abschliessbar||'':'',
+    o.seitenteil==='ja'?'ja':'nein',hatOberlicht(o)?'ja':'nein'];
+}
 function csv(){
-  const h='mass_id;raum;massart;bezeichnung;wert_m;wert_mm;quelle;messmittel;genauigkeit_mm;zeit_utc;rohwert_m;eckkorrektur_mm';
-  return [h,...st.werte.map(x=>[x.nr,x.raum,x.art,x.bez,fmt(x.m),Math.round(x.m*1000),x.quelle,x.quelle==='laser'?'Bosch GLM 50 C':'Hand',x.quelle==='laser'?'1,5':'',x.utc,fmt(x.roh!=null?x.roh:x.m),String(x.korr_mm||0).replace('.',',')].map(c=>{c=String(c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';'))].join('\n');
+  const h='mass_id;raum;massart;bezeichnung;wert_m;wert_mm;quelle;messmittel;genauigkeit_mm;zeit_utc;rohwert_m;eckkorrektur_mm;oeffnung;art;oeffnet;band;abschliessbar;seitenteil;oberlicht';
+  const mitMessung=new Set();
+  const zeilen=st.werte.map(x=>{
+    const o=(st.rg[x.raum]?.oeff||[]).find(o=>o.typ!=='Heizkörper'&&
+      (x.bez===oeffnungsname(o)||x.bez===oeffnungsname(o)+' ab Ecke '+o.wand))||x.oeff;
+    if(o)mitMessung.add(o);
+    const zaehlen=anzahlSchritt(x),laser=x.quelle==='laser';
+    return [x.nr,x.raum,x.art,x.bez,zaehlen?x.m:fmt(x.m),zaehlen?'':Math.round(x.m*1000),
+      x.quelle,laser?'Bosch GLM 50 C':'Hand',laser?'1,5':'',x.utc,
+      zaehlen?'':fmt(x.roh!=null?x.roh:x.m),String(x.korr_mm||0).replace('.',','),...oeffnungsfelder(o)];
+  });
+  let nr=st.werte.reduce((max,x)=>Math.max(max,x.nr),0);
+  for(const [raum,g] of Object.entries(st.rg)){
+    for(const o of g.oeff){
+      if(!o.geaendert)continue;
+      const beschreibung=o.art==='sonstiges'&&o.text;
+      if(!beschreibung&&mitMessung.has(o))continue;
+      const bez=oeffnungsname(o)+(beschreibung?' – '+beschreibung:'');
+      zeilen.push([++nr,raum,beschreibung?'Öffnungsart Freitext':'Öffnung',bez,'','','hand','','',
+        o.geaendert,'','',...oeffnungsfelder(o)]);
+    }
+  }
+  const escapeCsv=c=>{c=String(c);return /[;"\r\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};
+  return [h,...zeilen.map(z=>z.map(escapeCsv).join(';'))].join('\n');
 }
 const dname=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `aufmass_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.csv`};
 const blob=()=>new Blob(['﻿'+csv()],{type:'text/csv'});
 async function teilen(){
-  if(!st.werte.length){$('expInfo').textContent='Noch keine Werte.';return}
+  if(!st.werte.length&&!Object.values(st.rg).some(g=>g.oeff.some(o=>o.geaendert))){$('expInfo').textContent='Noch keine Werte.';return}
   const n=dname(),f=new File([blob()],n,{type:'text/csv'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:n});$('expInfo').textContent='Geteilt: '+n}catch(e){$('expInfo').textContent='Teilen abgebrochen.'}}
   else{laden();$('expInfo').textContent='Teilen nicht möglich – Datei wurde stattdessen geladen.'}
@@ -272,10 +420,57 @@ $('bAusl').onclick=()=>senden(AUSL,'Auslösebefehl');
 $('bHex').onclick=()=>{const t=$('hexIn').value.replace(/[^0-9a-fA-F]/g,'');if(!t||t.length%2){log('Hex ungültig');return}senden(new Uint8Array(t.match(/../g).map(x=>parseInt(x,16))),'Befehl')};
 $('raum').onchange=e=>{st.raum=e.target.value;save();renderListe()};
 $('bRaumNeu').onclick=()=>{const n=$('raumNeu').value.trim();if(!n)return;if(!st.raeume.includes(n))st.raeume.push(n);st.raum=n;$('raumNeu').value='';save();renderRaeume();renderListe()};
-$('schritte').onclick=e=>{const li=e.target.closest('li');if(!li)return;rg().akt=li.dataset.k;save();renderRundgang()};
-$('bHand').onclick=()=>{const v=parseFloat($('hand').value.replace(',','.'));if(isNaN(v))return;eintragen(v,'hand');$('hand').value=''};
-const oeffnung=typ=>{const g=rg(),w=wandVonAkt(),nr=g.oeff.filter(o=>o.typ===typ).length+1;g.oeff.push({typ,wand:w,nr});g.akt=key({art:typ+' Abstand',bez:typ+' '+nr+' (Wand '+w+') ab Ecke '+w});save();renderRundgang()};
+$('schritte').onclick=e=>{
+  const li=e.target.closest('li');
+  if(!li)return;
+  const hatteFokus=document.activeElement===li;
+  rg().akt=li.dataset.k;save();renderRundgang();
+  if(hatteFokus)$('schritte').querySelector('.akt')?.focus({preventScroll:true});
+};
+$('schritte').onkeydown=e=>{
+  if(e.target.matches('li')&&(e.key==='Enter'||e.key===' ')){
+    e.preventDefault();e.target.click();
+  }
+};
+$('bHand').onclick=()=>{
+  const hand=$('hand'),text=hand.value.trim(),v=Number(text.replace(',','.'));
+  if(text&&Number.isFinite(v)&&eintragen(v,'hand'))hand.value='';
+};
+$('hand').onkeydown=e=>{if(e.key==='Enter')$('bHand').click()};
+function oeffnung(typ){
+  const g=rg(),w=wandVonAkt();
+  const nummern=g.oeff.filter(o=>o.typ===typ).map(o=>o.nr);
+  for(const x of st.werte){
+    if(x.raum!==st.raum||!x.bez.startsWith(typ+' '))continue;
+    const nr=parseInt(x.bez.slice(typ.length+1),10);
+    if(Number.isSafeInteger(nr))nummern.push(nr);
+  }
+  const o={typ,wand:w,nr:Math.max(0,...nummern)+1};
+  g.oeff.push(o);g.akt=key({art:typ+' Abstand',bez:oeffnungsname(o)+' ab Ecke '+w});
+  save();renderRundgang();
+  if(typ!=='Heizkörper')$('oeffnung').scrollIntoView({block:'nearest'});
+}
 $('bTuer').onclick=()=>oeffnung('Tür');$('bHeiz').onclick=()=>oeffnung('Heizkörper');$('bFenster').onclick=()=>oeffnung('Fenster');
+$('oeffnungWahl').onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const {s,k}=aktSchritt(),cur=s[k],o=cur?.oeff;
+  if(!o)return;
+  const {feld,wert}=b.dataset;
+  o[feld]=wert;o.geaendert=utc();
+  if(!schritte().some(x=>key(x)===key(cur)))rg().akt=key({art:o.typ+' Breite',bez:oeffnungsname(o)});
+  save();renderRundgang();
+  const gruppe=b.closest('fieldset').querySelector('legend').textContent;
+  bestaetigen(oeffnungsname(o)+' – '+gruppe+' = '+b.textContent);
+};
+$('oeffnungForm').onsubmit=e=>{
+  e.preventDefault();
+  const {s,k}=aktSchritt(),o=s[k]?.oeff,hand=$('oeffnungText'),text=hand.value.trim();
+  if(o?.art!=='sonstiges'||!text)return;
+  o.text=text;o.geaendert=utc();hand.value='';
+  save();renderRundgang();
+  bestaetigen(oeffnungsname(o)+' – Art = '+text);
+};
 $('bWand').onclick=()=>{const g=rg();if(g.waende<12){g.waende++;g.akt=null;save();renderRundgang()}};
 $('bWandWeg').onclick=()=>{const g=rg();if(g.waende>3){g.waende--;g.oeff=g.oeff.filter(o=>o.wand<=g.waende);g.akt=null;save();renderRundgang()}};
 $('bFrei').onclick=()=>{const b=$('freiBez').value.trim();if(!b)return;const g=rg();if(!g.frei.includes(b))g.frei.push(b);g.akt=key({art:'Sonstiges',bez:b});$('freiBez').value='';save();renderRundgang()};
